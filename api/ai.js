@@ -35,6 +35,7 @@ async function openai(messages, json, maxTokens, temp, model) {
 
 // Фото еды и тренажёров разбирает более сильная модель: mini часто путает блюда.
 const VISION = process.env.VISION_MODEL || 'gpt-4o';
+const CHAT_MODELS = new Set(['gpt-4o', 'gpt-4o-mini', 'gpt-4.1-mini']); // какие модели сервер может попросить для чата
 const num = v => Math.round(+v || 0);
 // Короткое описание пользователя для промптов (без лишних токенов)
 const who = P => `Пол ${P.sex === 'f' ? 'женский' : 'мужской'}, ${num(P.age)} лет, рост ${num(P.h)} см, вес ${P.w} кг, желаемый ${P.goalW} кг, ` +
@@ -304,9 +305,11 @@ module.exports = async (req, res) => {
         `Норма в день: ${num(N.k)} ккал, белки ${num(N.p)} г, жиры ${num(N.f)} г, углеводы ${num(N.c)} г. Сегодня съедено: ${num(E.k)} ккал, белки ${num(E.p)} г, жиры ${num(E.f)} г, углеводы ${num(E.c)} г. ` +
         String(P.regime || '').slice(0, 600) + ' ' + (P.strength ? 'Рабочие веса (первый → последний): ' + String(P.strength).slice(0, 500) + '. ' : '') +
         String(b.context || '').slice(0, 3000);
+      // модель выбирает наш сервер (по тарифу человека); из приложения напрямую выбрать нельзя
+      const chatModel = viaSrv && CHAT_MODELS.has(b.model) ? b.model : (process.env.CHAT_MODEL || VISION);
       const hist = (Array.isArray(b.messages) ? b.messages : []).slice(-12)
         .map(m => ({ role: m.a ? 'assistant' : 'user', content: String(m.t || '').slice(0, 1500) }));
-      const out = await openai([{ role: 'system', content: CHAT_RULES }, { role: 'system', content: 'Данные пользователя: ' + data }, ...hist], false, 1200, 0.6, process.env.CHAT_MODEL || VISION); // чат — сильная модель, как в обычном ChatGPT
+      const out = await openai([{ role: 'system', content: CHAT_RULES }, { role: 'system', content: 'Данные пользователя: ' + data }, ...hist], false, 1200, 0.6, chatModel); // чат — сильная модель, как в обычном ChatGPT
       return res.json({ reply: out });
     }
     return res.status(400).json({ error: 'Неизвестный запрос' });
