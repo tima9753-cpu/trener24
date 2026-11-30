@@ -3,185 +3,172 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Тренер 24 Premium — личный ИИ-тренер и нутрициолог в Telegram за 291 ₽ в месяц</title>
-<meta name="description" content="Калории по фото, ИИ-тренер без ограничений, рацион на неделю и программа тренировок под твою цель. Premium от 291 ₽ в месяц. Работает прямо в Telegram.">
-<meta property="og:title" content="Тренер 24 Premium — личный тренер и нутрициолог в Telegram">
-<meta property="og:description" content="Калории по фото, ИИ-тренер 24/7, рацион и программа под твою цель. От 291 ₽ в месяц.">
+<title>Тренер 24 — персональный ИИ-тренер и дневник питания в Telegram</title>
+<meta name="description" content="Программа тренировок под тебя, подсчёт калорий по фото, ИИ-тренер 24/7. Работает прямо в Telegram.">
+<meta property="og:title" content="Тренер 24 — персональный ИИ-тренер и дневник питания в Telegram">
+<meta property="og:description" content="Программа тренировок, калории и ИИ-тренер 24/7 — прямо в Telegram.">
 <meta property="og:image" content="https://trener24app.ru/img/screen-1.webp">
-<meta name="theme-color" content="#0b0a0f">
+<meta name="theme-color" content="#0d0c10">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ff5a2c'/%3E%3Cpath d='M7 13v6M10 10v12M22 10v12M25 13v6M10 16h12' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="landing.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="premium.css">
 </head>
 <body>
-<div class="bgfx" aria-hidden="true"><i></i><i></i><i></i></div>
-
-<!-- общие градиенты для графики -->
-<svg width="1" height="1" style="position:absolute;left:-9px;top:-9px;overflow:hidden" aria-hidden="true"><defs>
-<linearGradient id="rg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a3d"/><stop offset="1" stop-color="#ff3d6e"/></linearGradient>
- <linearGradient id="lg0" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b6cff"/><stop offset="1" stop-color="#3fe0c6"/></linearGradient>
- <linearGradient id="ag0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fe0c6" stop-opacity=".35"/><stop offset="1" stop-color="#3fe0c6" stop-opacity="0"/></linearGradient>
- <linearGradient id="og" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb36b"/><stop offset="1" stop-color="#ff5a2c"/></linearGradient>
-</defs></svg>
+<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="progress" id="progress" aria-hidden="true"></div>
 
 <header class="top" id="top"><div class="wrap">
- <a class="logo" href="#"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg></i>Тренер 24</a>
- <nav aria-label="Разделы"><a href="#premium">Что даёт Premium</a><a href="#price">Тарифы</a><a href="#compare">Сравнение</a><a href="#faq">Вопросы</a></nav>
- <a class="btn" href="#price">Оформить Premium</a>
+ <a class="logo" href="index.html"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg></i>Тренер 24</a>
+ <nav aria-label="Разделы"><a href="#what">Что умеет</a><a href="#coach">ИИ-тренер</a><a href="#price">Тарифы</a><a href="#faq">Вопросы</a></nav>
+ <a class="btn" href="https://t.me/trener24sportlivebot?start=site">Открыть в Telegram</a>
 </div></header>
 
 <main>
-<!-- 1. Первый экран: оффер подписки -->
 <section class="hero"><div class="wrap">
  <div>
-  <span class="pill"><b></b>Тренер и нутрициолог в Telegram · 24/7</span>
-  <h1>Личный тренер и&nbsp;нутрициолог <span class="grad">за&nbsp;291&nbsp;₽ в&nbsp;месяц</span></h1>
-  <p class="lead">Premium считает калории по фото, отвечает на любые вопросы без ограничений, составляет рацион и программу тренировок под твою цель. Всё — прямо в Telegram.</p>
-  <div class="offer"><div class="p">291 ₽<small> / мес</small></div><div class="t"><b>Год — 3&nbsp;490&nbsp;₽</b><br>вместо <span class="old">5&nbsp;880&nbsp;₽</span> · −41%</div></div>
+  <span class="pill"><b class="live"></b>ИИ-тренер в Telegram</span>
+  <h1>Тренировки и питание <span>под тебя</span> — в одном приложении</h1>
+  <p class="lead">Программа под твою цель, инвентарь и здоровье. Калории по фото или по граммам. Тренер, который видит твой прогресс и отвечает в любое время.</p>
   <div class="cta">
-   <a class="btn big" href="https://t.me/trener24sportlivebot?start=buy_year">Оформить Premium</a>
-   <a class="btn alt big" href="#premium">Что входит</a>
+   <a class="btn mag" href="https://t.me/trener24sportlivebot?start=site"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.8-3.6-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.3 13.1l-4.7-1.5c-1-.3-1-1 .2-1.5L20.6 3c.9-.3 1.6.2 1.3 1.3z"/></svg>Открыть в Telegram</a>
+   <a class="btn alt" href="#price">Тарифы</a>
   </div>
-  <div class="micro"><span>Без установки</span><span>Возврат 14 дней</span><span>Без автосписаний</span><span>Данные в России</span></div>
+  <div class="trust"><span><b>Без установки</b> — открывается в Telegram</span><span><b>Данные</b> хранятся в России</span></div>
  </div>
- <div class="scene" aria-hidden="true">
-  <span class="spark" style="left:46%;top:14%"></span><span class="spark s2" style="left:6%;top:62%"></span><span class="spark s3" style="right:10%;top:52%"></span>
-  <div class="gl g-ring">
-   <div class="rt"><span>Сегодня</span><span>норма 2 130</span></div>
-   <div class="ring"><svg viewBox="0 0 200 200"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a3d"/><stop offset=".5" stop-color="#ff5a2c"/><stop offset="1" stop-color="#ff3d6e"/></linearGradient></defs><circle class="tk" cx="100" cy="100" r="92"/><circle class="pr" cx="100" cy="100" r="92"/></svg><div class="in"><div><b data-n="1192">1192</b><small>ккал осталось</small></div></div></div>
-   <div class="macros"><div>Белки<i style="--w:56%;--c:#5b8cff"></i></div><div>Жиры<i style="--w:33%;--c:#ffc53d"></i></div><div>Углев.<i style="--w:46%;--c:#3fe0a6"></i></div></div>
-  </div>
-  <div class="gl g-chart">
-   <div class="h"><span>Вес<br><small>прогноз по плану</small></span><b>−5 кг</b></div>
-   <svg viewBox="0 0 300 130" preserveAspectRatio="none"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b6cff"/><stop offset="1" stop-color="#3fe0c6"/></linearGradient><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fe0c6" stop-opacity=".35"/><stop offset="1" stop-color="#3fe0c6" stop-opacity="0"/></linearGradient></defs><path class="ar" d="M8 22 C60 26 90 44 130 58 S200 92 292 108 L292 130 L8 130Z"/><path class="ln" d="M8 22 C60 26 90 44 130 58 S200 92 292 108"/><circle class="dot" cx="292" cy="108" r="6"/></svg>
-   <div class="cap">Пример прогноза: 75 → 70 кг за 10 недель</div>
-  </div>
-  <div class="gl g-food">
-   <svg viewBox="0 0 64 64"><ellipse cx="32" cy="40" rx="28" ry="14" fill="#f3eee6"/><ellipse cx="32" cy="36" rx="22" ry="9" fill="#e9dfcf"/><circle cx="22" cy="33" r="7" fill="#f6d28b"/><circle cx="26" cy="30" r="5" fill="#fbe3ad"/><path d="M34 28c6-4 14-2 16 3-5 4-12 5-16-3z" fill="#e2905a"/><circle cx="43" cy="37" r="4" fill="#3fbf6e"/><circle cx="38" cy="39" r="3.5" fill="#56d47f"/><circle cx="47" cy="34" r="3" fill="#2ea85b"/><path d="M14 40c4 8 32 8 36 0" stroke="#d8cdbb" stroke-width="2" fill="none"/></svg>
-   <div><b>520 ккал</b><small>Боул с курицей · по фото</small></div>
-  </div>
-  <div class="gl g-chat">
-   <div class="row"><span class="av"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4M9 13h.01M15 13h.01"/></svg></span>
-   <div><div class="nm">ИИ-тренер</div><div class="bb">Белок сегодня добери творогом 200 г — это +36 г белка и всего 240 ккал 💪</div></div></div>
-  </div>
+ <div class="phones" id="phones" aria-hidden="true">
+  <div class="phone a tilt"><img src="img/screen-1.webp" alt="" width="360" height="779"><span class="glare"></span></div>
+  <div class="phone b tilt"><img src="img/screen-2.webp" alt="" width="360" height="779"><span class="glare"></span></div>
+  <div class="chip c1"><span class="e">🔥</span><div>1 192 ккал<small>осталось на сегодня</small></div></div>
+  <div class="chip c2"><span class="e">🏆</span><div>42,5 кг × 10<small>новый рекорд</small></div></div>
+  <div class="chip c3"><span class="e">🤖</span><div>Тренер онлайн<small>ответит за пару секунд</small></div></div>
  </div>
 </div></section>
 
-<!-- бегущая строка выгод -->
 <div class="ticker" aria-hidden="true"><div class="tr" id="tick"></div></div>
 
-<!-- 2. Что даёт Premium -->
-<section id="premium"><div class="wrap center">
- <span class="kicker">Premium</span>
- <h2>Всё, чтобы прийти к&nbsp;цели <span class="grad2">без срывов</span></h2>
- <p class="lead">Бесплатная версия даёт попробовать. Premium снимает все ограничения и делает работу за тебя: считает, планирует и подсказывает каждый день.</p>
- <div class="bento" style="text-align:left">
-  <div class="tile w3 rv"><div class="ic"><svg viewBox="0 0 36 36" fill="none" stroke="#ff8a4d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12V9a3 3 0 0 1 3-3h3M25 6h3a3 3 0 0 1 3 3v3M31 24v3a3 3 0 0 1-3 3h-3M11 30H8a3 3 0 0 1-3-3v-3"/><circle cx="18" cy="18" r="6"/><path class="a-scan" d="M7 18h22" stroke="#3fe0c6"/></svg></div>
-   <h3>Калории по фото</h3><p>Сфотографируй тарелку или этикетку — калории, белки, жиры и углеводы за пару секунд. Без весов и ручного ввода.</p></div>
-  <div class="tile w3 rv d1"><div class="ic v"><svg viewBox="0 0 36 36" fill="none" stroke="#a08bff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a4 4 0 0 1 4-4h16a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4H15l-7 6v-6a4 4 0 0 1-2-3.5z"/><circle class="a-dot" cx="13" cy="14.5" r="1.6" fill="#a08bff"/><circle class="a-dot" cx="18" cy="14.5" r="1.6" fill="#a08bff"/><circle class="a-dot" cx="23" cy="14.5" r="1.6" fill="#a08bff"/></svg></div>
-   <h3>ИИ-тренер без ограничений</h3><p>Отвечает на любой вопрос как ChatGPT, а про тренировки и питание — как профессиональный тренер. Видит твой план, вес и съеденное за день.</p></div>
-  <div class="tile w2 rv"><div class="ic g"><svg viewBox="0 0 36 36" fill="none" stroke="#3fe0a6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h28M7 18a11 11 0 0 0 22 0"/><path d="M12 13c0-3 2-5 2-8M18 13c0-3 2-5 2-8M24 13c0-3 2-5 2-8" class="a-lift"/></svg></div>
-   <h3>Рацион на неделю</h3><p>Меню от ИИ под твою норму и то, что ты не ешь. Список покупок одной кнопкой.</p></div>
-  <div class="tile w2 rv d1"><div class="ic"><svg viewBox="0 0 36 36" fill="none" stroke="#ff8a4d" stroke-width="2.4" stroke-linecap="round"><g class="a-lift"><path d="M10 18h16"/><rect x="5" y="11" width="5" height="14" rx="2"/><rect x="26" y="11" width="5" height="14" rx="2"/><path d="M2.5 15v6M33.5 15v6"/></g></svg></div>
-   <h3>Тренажёр по фото</h3><p>Не знаешь, как работает тренажёр? Сфотографируй — пришлём настройку, технику и вес под тебя.</p></div>
-  <div class="tile w2 rv d2"><div class="ic v"><svg viewBox="0 0 36 36" fill="none" stroke="#a08bff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 30h26"/><path class="a-up" d="M7 25l7-7 5 4 10-11"/><path d="M24 11h5v5"/></svg></div>
-   <h3>Программа под твоё тело</h3><p>13 замеров, пропорции и отстающие мышцы — программа сама добавляет упражнения туда, где нужно.</p></div>
-  <div class="tile w4 rv"><div class="pt"><svg width="90" height="90" viewBox="0 0 90 90" class="a-spin" aria-hidden="true"><circle cx="45" cy="45" r="40" fill="none" stroke="url(#rg2)" stroke-width="3" stroke-dasharray="6 10"/></svg></div>
-   <div class="big grad">883 + 316</div><h3>упражнения и продуктов уже внутри</h3><p>Техника и фото движения для каждого упражнения, база продуктов и поиск по штрихкоду. Программа меняется каждую неделю, веса растут по плану.</p></div>
-  <div class="tile w2 rv d1"><div class="ic g"><svg viewBox="0 0 36 36" fill="none" stroke="#3fe0a6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path class="a-beat" d="M18 30s-12-7-12-16a6.5 6.5 0 0 1 12-3.5A6.5 6.5 0 0 1 30 14c0 9-12 16-12 16z"/></svg></div>
-   <h3>Здоровье под контролем</h3><p>8 видов ограничений учитываются автоматически: опасные упражнения убираются, нагрузка становится щадящей.</p></div>
- </div>
- <a class="btn big rv" href="#price" style="margin-top:44px">Выбрать тариф</a>
-</div></section>
+<section class="statsec"><div class="wrap"><div class="stats">
+ <div class="stat glow rv"><b data-n="883">883</b><span>упражнения с фото и техникой</span></div>
+ <div class="stat glow rv d1"><b data-n="316">316</b><span>продуктов в базе + штрихкоды</span></div>
+ <div class="stat glow rv d2"><b>24/7</b><span>ИИ-тренер на связи</span></div>
+ <div class="stat glow rv d3"><b data-n="60">60</b><span>секунд до готового плана</span></div>
+</div></div></section>
 
-<!-- 3. Бесплатно vs Premium -->
-<section style="padding-top:20px"><div class="wrap center">
- <span class="kicker">Разница</span>
- <h2>Бесплатно — попробовать.<br>Premium — <span class="grad">получить результат</span></h2>
- <div class="vs">
-  <div class="col rv"><h3>Бесплатно</h3><ul>
-   <li>Базовая программа тренировок</li><li>Дневник питания вручную</li><li>Калории по описанию блюда</li><li>10 вопросов тренеру в день</li>
-   <li class="no">Калории по фото и этикеткам</li><li class="no">Тренер без ограничений</li><li class="no">Рацион на неделю от ИИ</li><li class="no">Тренажёр по фото</li></ul>
-   <a class="btn alt w" href="https://t.me/trener24sportlivebot?start=site">Начать бесплатно</a></div>
-  <div class="col p rv d1"><h3>Premium <span class="tg">от 291 ₽/мес</span></h3><ul>
-   <li>Программа под твою цель и замеры</li><li>Калории по фото тарелки и этикетки</li><li>ИИ-тренер 24/7 без ограничений</li><li>Рацион на неделю и список покупок</li>
-   <li>Тренажёр по фото: настройка и техника</li><li>Все 883 упражнения с техникой</li><li>Прогресс, рекорды и прогноз цели</li><li>Возврат денег в течение 14 дней</li></ul>
-   <a class="btn w" href="https://t.me/trener24sportlivebot?start=buy_year">Оформить Premium</a></div>
+<section id="what"><div class="wrap">
+ <span class="kick rv">Возможности</span>
+ <h2 class="rv">Что умеет</h2>
+ <p class="lead rv">Каждая функция решает конкретную задачу — без лишнего.</p>
+ <div class="grid3">
+  <div class="card glow rv"><div class="ico">🏋️</div><h3>Программа под тебя</h3><p>Дом или зал, любой инвентарь, учёт травм и ограничений. Упражнения меняются каждую неделю, веса растут по плану.</p></div>
+  <div class="card glow rv d1"><div class="ico">📸</div><h3>Калории по фото и граммам</h3><p>Сфотографируй тарелку или напиши «гречка 200 г, курица 150 г» — посчитаем калории, белки, жиры и углеводы. По описанию — бесплатно, по фото — в Premium.</p></div>
+  <div class="card glow rv d2"><div class="ico">🤖</div><h3>ИИ-тренер 24/7</h3><p>Видит твои тренировки, вес и питание. Отвечает конкретно: какой вес взять, что съесть вечером.</p></div>
+  <div class="card glow rv"><div class="ico">▶️</div><h3>Техника выполнения</h3><p>883 упражнения с фото движения, у 84 основных — анимация. Частые ошибки и подсказки. Сфотографируй тренажёр — объясним, как на нём заниматься.</p></div>
+  <div class="card glow rv d1"><div class="ico">🍽</div><h3>Рацион на неделю</h3><p>Меню под твою норму калорий, с учётом того, что ты не ешь. Список покупок одной кнопкой.</p></div>
+  <div class="card glow rv d2"><div class="ico">📈</div><h3>Прогресс</h3><p>Вес, 13 замеров и пропорции, рабочие веса, рекорды и итоги недели. Видно результат, даже когда весы стоят.</p></div>
  </div>
 </div></section>
 
-<!-- 4. Тарифы -->
-<section id="price"><div class="wrap center">
- <span class="kicker">Тарифы Premium</span>
- <h2>Выбери свой Premium</h2>
- <p class="lead">Чем длиннее срок — тем дешевле месяц. Подписка не продлевается автоматически.</p>
+<section><div class="wrap">
+ <div class="show">
+  <div class="shot rv"><div class="phone tilt"><img src="img/screen-2.webp" alt="Экран тренировки: подходы, веса и повторы" loading="lazy" width="360" height="779"><span class="glare"></span></div></div>
+  <div class="rv d1">
+   <span class="kick">Тренировки</span>
+   <h2>Тренировка, которая растёт вместе с тобой</h2>
+   <ul class="ticks">
+    <li>Записываешь вес и повторы в каждом подходе</li>
+    <li>В следующий раз приложение само подскажет, сколько брать</li>
+    <li>Устал или не выспался — нагрузка снизится на этот день</li>
+    <li>После тренировки — итоги, рекорды и история</li>
+   </ul>
+  </div>
+ </div>
+ <div class="show rev">
+  <div class="shot rv"><div class="phone tilt"><img src="img/screen-3.webp" alt="Анимация техники упражнения" loading="lazy" width="360" height="779"><span class="glare"></span></div></div>
+  <div class="rv d1">
+   <span class="kick">Техника</span>
+   <h2>Техника — понятно с первого раза</h2>
+   <ul class="ticks">
+    <li>Фото движения для 883 упражнений, анимация — для 84 основных</li>
+    <li>Как настроить тренажёр и частые ошибки</li>
+    <li>Разминка и заминка в каждой тренировке</li>
+   </ul>
+  </div>
+ </div>
+</div>
+<div class="marq" aria-hidden="true"><div class="tr" id="exTrack"></div></div>
+</section>
+
+<section id="coach"><div class="wrap">
+ <div class="show">
+  <div class="rv">
+   <span class="kick">ИИ-тренер</span>
+   <h2>Тренер, который всегда на связи</h2>
+   <p class="lead">Отвечает на любой вопрос — как обычный ChatGPT. А про тренировки и питание — как профессиональный тренер: с цифрами и объяснением «почему».</p>
+   <ul class="ticks">
+    <li>Видит твою программу, тренировки, вес и съеденное за день</li>
+    <li>Помнит ход разговора — не нужно объяснять заново</li>
+    <li>Рецепты под оставшиеся калории и белок</li>
+   </ul>
+  </div>
+  <div class="rv d1"><div class="chatdemo glow" id="chat">
+   <div class="hd"><span class="av">🤖</span><div><b>ИИ-тренер</b><small>● онлайн</small></div></div>
+   <div class="msgs" id="msgs"></div>
+  </div></div>
+ </div>
+</div></section>
+
+<section><div class="wrap">
+ <span class="kick rv">3 шага</span>
+ <h2 class="rv">Как начать</h2>
+ <div class="steps">
+  <div class="card glow rv"><h3>Открой бота</h3><p>@trener24sportlivebot в Telegram и нажми «Открыть».</p></div>
+  <div class="card glow rv d1"><h3>Ответь на 5 вопросов</h3><p>Цель, рост и вес, опыт, где тренируешься, ограничения по здоровью.</p></div>
+  <div class="card glow rv d2"><h3>Получи план</h3><p>Программу тренировок и норму питания — сразу, за минуту.</p></div>
+ </div>
+</div></section>
+
+<section id="price"><div class="wrap">
+ <span class="kick rv">Premium</span>
+ <h2 class="rv">Тарифы</h2>
+ <p class="lead rv">Начни бесплатно. Premium открывает калории по фото и ИИ-тренера без ограничений.</p>
  <div class="prices">
-  <div class="price rv"><span class="n">Месяц</span><div class="v">490 ₽</div><div class="per">попробовать Premium</div>
-   <ul><li>Калории по фото</li><li>ИИ-тренер без ограничений</li><li>Рацион и тренажёр по фото</li><li>Программа под замеры</li></ul>
-   <a class="btn alt w" href="https://t.me/trener24sportlivebot?start=buy_month">Оформить месяц</a></div>
-  <div class="price hot rv d1"><span class="tag">Лучший выбор · −41%</span><span class="n">Год</span><div class="v">3 490 ₽</div><div class="pm grad">291 ₽ в месяц</div><div class="per">вместо <span class="old">5 880 ₽</span></div>
-   <ul><li>Всё из Premium на 12 месяцев</li><li>Самая низкая цена — меньше 10 ₽ в день</li><li>Время на полный путь: от старта до новой формы</li><li>Возврат 14 дней</li></ul>
-   <a class="btn w" href="https://t.me/trener24sportlivebot?start=buy_year">Оформить на год</a><span class="save">Экономия 2 390 ₽</span></div>
-  <div class="price rv d2"><span class="n">3 месяца</span><div class="v">1 190 ₽</div><div class="pm">397 ₽ в месяц</div><div class="per">вместо <span class="old">1 470 ₽</span> · −19%</div>
-   <ul><li>Всё из Premium на 3 месяца</li><li>Полный цикл программы тренировок</li><li>Возврат 14 дней</li></ul>
-   <a class="btn alt w" href="https://t.me/trener24sportlivebot?start=buy_3m">Оформить 3 месяца</a></div>
+  <div class="price glow rv"><span class="n">Бесплатно</span><div class="v">0 ₽</div><div class="per">навсегда</div>
+   <ul><li>Программа тренировок</li><li>Дневник питания и воды</li><li>База из 316 продуктов</li><li>883 упражнения с техникой</li><li>Калории по описанию блюда</li><li>10 вопросов ИИ-тренеру в день</li><li class="no">Калории по фото</li><li class="no">ИИ-тренер без ограничений</li></ul>
+   <a class="btn alt" href="https://t.me/trener24sportlivebot?start=site">Начать</a></div>
+  <div class="price glow rv d1"><span class="n">Месяц</span><div class="v">490 ₽</div><div class="per">&nbsp;</div>
+   <ul><li>Всё из бесплатного</li><li>Калории по фото еды и этикеток</li><li>ИИ-тренер 24/7 без ограничений</li><li>Рацион на неделю от ИИ</li><li>Тренажёр по фото</li></ul>
+   <a class="btn alt" href="https://t.me/trener24sportlivebot?start=buy_month">Оформить</a></div>
+  <div class="price glow rv d2"><span class="n">3 месяца</span><div class="v">1 190 ₽</div><div class="per">397 ₽ в месяц · −19%</div>
+   <ul><li>Всё из Premium</li><li>Хватает на полный цикл программы</li></ul>
+   <a class="btn alt" href="https://t.me/trener24sportlivebot?start=buy_3m">Оформить</a></div>
+  <div class="price hot rv d3"><span class="tag">Выгодно · −41%</span><span class="n">Год</span><div class="v">3 490 ₽</div><div class="per">291 ₽ в месяц</div>
+   <ul><li>Всё из Premium</li><li>Самая низкая цена в месяц</li><li>Меньше 10 ₽ в день</li></ul>
+   <a class="btn mag" href="https://t.me/trener24sportlivebot?start=buy_year">Оформить</a></div>
  </div>
- <div class="guar rv"><svg viewBox="0 0 44 44" fill="none"><path d="M22 4l15 6v10c0 10-6.5 17-15 20C13.5 37 7 30 7 20V10z" fill="rgba(63,224,166,.12)" stroke="#3fe0a6" stroke-width="2"/><path d="M15 22l5 5 9-10" stroke="#3fe0a6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Гарантия возврата.</b> Не подошло — напиши в поддержку в течение 14 дней, если не пользовался платными функциями, и мы вернём деньги. Подписка не продлевается сама — никаких скрытых списаний.</div></div>
- <p class="free-note">Пока не готов? <a href="https://t.me/trener24sportlivebot?start=site">Начни бесплатно</a> — Premium можно оформить в любой момент.</p>
+ <div class="guar rv"><span>🛡️</span><div><b>Без риска.</b> Не подошло — напиши в поддержку в течение 14 дней, если не пользовался платными функциями, и мы вернём деньги.</div></div>
+ <p class="note">Оформление — в Telegram-боте. Подписка не продлевается автоматически. Условия — в <a href="oferta.html">оферте</a>.</p>
 </div></section>
 
-<!-- 5. Что будет -->
-<section style="padding-top:20px"><div class="wrap center">
- <span class="kicker">Как это работает</span>
- <h2>Твой путь с Premium</h2>
- <div class="path">
-  <div class="stp rv"><div class="d">1</div><small>День 1</small><h3>План готов</h3><p>Анкета за минуту — и у тебя программа, норма питания и тренер на связи.</p></div>
-  <div class="stp rv d1"><div class="d">7</div><small>Неделя 1</small><h3>Новая привычка</h3><p>Фото еды вместо подсчётов, первые тренировки с подсказками по весам.</p></div>
-  <div class="stp rv d2"><div class="d">30</div><small>Месяц 1</small><h3>Видно прогресс</h3><p>Рабочие веса растут, замеры и график веса показывают, что всё работает.</p></div>
-  <div class="stp rv d3"><div class="d">90</div><small>3 месяца</small><h3>Новая форма</h3><p>Полный цикл программы позади, питание под контролем без усилий.</p></div>
- </div>
-</div></section>
-
-<!-- 6. Сравнение -->
-<section id="compare"><div class="wrap center">
- <span class="kicker">Сравни</span>
- <h2>Дешевле одной тренировки с&nbsp;тренером</h2>
- <p class="lead">Всё, за что платят тренеру и нутрициологу, — за 291 ₽ в месяц на годовом Premium.</p>
- <div class="cmp rv"><table>
-  <thead><tr><th></th><th class="us">Тренер 24 Premium</th><th>Личный тренер</th><th>Счётчик калорий</th></tr></thead>
-  <tbody>
-   <tr><td>Программа под твою цель</td><td class="us y">✓</td><td class="y">✓</td><td class="n">—</td></tr>
-   <tr><td>Калории по фото</td><td class="us y">✓</td><td class="n">—</td><td class="n">не всегда</td></tr>
-   <tr><td>Ответы 24/7</td><td class="us y">✓</td><td class="n">—</td><td class="n">—</td></tr>
-   <tr><td>Рацион на неделю</td><td class="us y">✓</td><td class="n">за доплату</td><td class="n">—</td></tr>
-   <tr><td>Учёт ограничений здоровья</td><td class="us y">✓</td><td class="y">✓</td><td class="n">—</td></tr>
-   <tr><td>Цена в месяц</td><td class="us p">291 ₽</td><td class="p">≈ 12 000 ₽+</td><td class="p">до 925 ₽</td></tr>
-  </tbody></table></div>
- <p class="lead" style="font-size:13px;margin-top:12px">Личный тренер — ориентир: 8 занятий в месяц по 1 500 ₽. Счётчик калорий — цены популярных приложений в России.</p>
- <a class="btn big rv" href="https://t.me/trener24sportlivebot?start=buy_year" style="margin-top:30px">Оформить Premium за 291 ₽/мес</a>
-</div></section>
-
-<!-- 7. Вопросы -->
-<section id="faq" style="padding-top:20px"><div class="wrap center">
- <h2>Частые вопросы</h2>
+<section id="faq"><div class="wrap">
+ <h2 class="rv">Вопросы</h2>
  <div class="faq">
-  <details><summary>Как оформить Premium?</summary><p>Нажми «Оформить» у нужного тарифа — откроется наш бот в Telegram с выбранным тарифом и условиями. Ничего устанавливать не нужно.</p></details>
-  <details><summary>Подписка продлевается автоматически?</summary><p>Нет. Ты платишь один раз за выбранный срок. Никаких скрытых списаний — продлить можно, когда сам захочешь.</p></details>
-  <details><summary>А если не подойдёт?</summary><p>Напиши в поддержку в течение 14 дней после оплаты, если не пользовался платными функциями, — вернём полную сумму. Подробности в <a href="oferta.html">оферте</a>.</p></details>
-  <details><summary>Чем это лучше, чем просто ChatGPT?</summary><p>ИИ-тренер видит твою программу, тренировки, вес, замеры и съеденное за день — и отвечает про тебя, а не общими словами. Плюс калории по фото, рацион, программа и прогресс в одном месте.</p></details>
-  <details><summary>Подойдёт, если тренируюсь дома?</summary><p>Да. Отмечаешь, что есть дома — гантели, гиря, резинка, турник или ничего, — и программа строится только из доступных упражнений.</p></details>
-  <details><summary>Насколько точно считаются калории по фото?</summary><p>ИИ узнаёт блюдо и оценивает порцию на глаз, а вес можно поправить в один клик. Если пишешь продукты с граммами — счёт точный, по базе продуктов.</p></details>
-  <details><summary>Можно с травмами или при беременности?</summary><p>Да, в анкете указываются ограничения: опасные упражнения уберутся, нагрузка станет щадящей. Приложение не заменяет врача — при заболеваниях сначала проконсультируйся с ним.</p></details>
+  <details><summary>Нужно ли что-то устанавливать?</summary><p>Нет. «Тренер 24» работает внутри Telegram: открой бота и нажми «Открыть».</p></details>
+  <details><summary>Подойдёт, если тренируюсь дома без инвентаря?</summary><p>Да. В анкете отмечаешь, что есть дома — гантели, гиря, резинка, турник или ничего, — и программа строится только из доступных упражнений.</p></details>
+  <details><summary>Насколько точно считаются калории?</summary><p>Если пишешь продукты с граммами — точно по базе продуктов. По фото ИИ оценивает вес порции; его можно поправить в один клик.</p></details>
+  <details><summary>Чем это лучше, чем просто ChatGPT?</summary><p>ИИ-тренер видит твою программу, тренировки, вес и съеденное за день — и отвечает про тебя, а не общими словами. А программа, дневник, техника и прогресс собраны в одном месте.</p></details>
+  <details><summary>Можно с травмами или при беременности?</summary><p>В анкете можно указать ограничения — опасные упражнения уберутся из программы. Приложение не заменяет врача: при заболеваниях сначала проконсультируйся с ним.</p></details>
   <details><summary>Где хранятся мои данные?</summary><p>На сервере в России. Для ответов ИИ запросы передаются без имени и Telegram ID. Удалить все данные можно в профиле одной кнопкой. Подробнее — в <a href="privacy.html">политике конфиденциальности</a>.</p></details>
+  <details><summary>Как вернуть деньги?</summary><p>Напиши в поддержку в течение 14 дней после оплаты, если не пользовался платными функциями, — вернём полную сумму. Подробности в <a href="oferta.html">оферте</a>.</p></details>
  </div>
 </div></section>
 
-<div class="final rv"><h2>Начни путь к новой форме сегодня</h2><p>Годовой Premium — меньше 10 ₽ в день. Тренер, нутрициолог и счётчик калорий в одном Telegram.</p><a class="btn big" href="https://t.me/trener24sportlivebot?start=buy_year">Оформить Premium на год</a><div class="sub">или <a href="https://t.me/trener24sportlivebot?start=site">начать бесплатно</a></div></div>
+<div class="final rv"><h2>Начни сегодня</h2><p>Первая тренировка и норма питания — через минуту после старта.</p><a class="btn mag" href="https://t.me/trener24sportlivebot?start=site">Открыть в Telegram</a></div>
 </main>
 
 <footer><div class="wrap">
- <div><b>Тренер 24</b>
+ <div class="req"><b>Тренер 24</b>
   Самозанятый <span class="fill">[ФИО полностью]</span><br>
   ИНН <span class="fill">[ИНН]</span><br>
   Эл. почта: <span class="fill">[email]</span><br>
@@ -190,13 +177,11 @@
  <div><b>Сервис</b><a href="https://t.me/trener24sportlivebot?start=site">Открыть приложение</a><a href="https://t.me/+rcig49zSCe44YjUy">Канал новостей</a><a href="#price">Тарифы</a></div>
 </div></footer>
 
-<!-- липкая полоса покупки (телефон) -->
 <div class="stick" id="stick"><div class="t">Premium · 291 ₽/мес<small>годовой тариф, −41%</small></div><a class="btn" href="https://t.me/trener24sportlivebot?start=buy_year">Оформить</a></div>
 
-<!-- чат-виджет и всплывающее окно -->
 <button class="fab" id="fab" aria-label="Написать тренеру"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6l-5 4v-4a3 3 0 0 1-2-3z"/></svg><span class="bdg">1</span></button>
 <div class="pop" id="pop" role="dialog" aria-label="Написать тренеру">
- <div class="hd"><span class="av"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 3v4M9 13h.01M15 13h.01"/></svg></span><div><b>Тренер 24</b><small>● онлайн, отвечает сразу</small></div><button class="x" id="popX" aria-label="Закрыть">×</button></div>
+ <div class="hd"><span class="av">🤖</span><div><b>Тренер 24</b><small>● онлайн, отвечает сразу</small></div><button class="x" id="popX" aria-label="Закрыть">×</button></div>
  <div class="bd"><div id="popMsg"><span class="ty"><i></i><i></i><i></i></span></div>
   <div class="qs" id="popQs" hidden>
    <a href="https://t.me/trener24sportlivebot?start=buy_year">Хочу Premium со скидкой 41%</a>
@@ -204,47 +189,10 @@
    <a href="https://t.me/trener24sportlivebot?start=site_gain">Хочу набрать массу</a>
    <a href="https://t.me/trener24sportlivebot?start=site_price">Помогите выбрать тариф</a>
   </div>
-  <a class="btn w go" id="popGo" href="https://t.me/trener24sportlivebot?start=site_chat" hidden>Написать в Telegram</a>
+  <a class="btn go" id="popGo" href="https://t.me/trener24sportlivebot?start=site_chat" hidden>Написать в Telegram</a>
  </div>
 </div>
 
-<script>
-(() => {
- const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
- const $ = s => document.querySelector(s);
- // шапка + липкая полоса покупки после первого экрана
- const top = $('#top'), stick = $('#stick'), hero = $('.hero'), fin = $('.final');
- const fabEl = $('#fab'), mob = matchMedia('(max-width: 900px)');
- const onScroll = () => { top.classList.toggle('sc', scrollY > 10); const on = hero.getBoundingClientRect().bottom < 0 && fin.getBoundingClientRect().top > innerHeight; stick.classList.toggle('on', on); fabEl.classList.toggle('hide', mob.matches && !on && !$('#pop').classList.contains('on')); };
- addEventListener('scroll', onScroll, { passive: true }); onScroll();
- // бегущая строка выгод
- const T = ['📸 <b>Калории по фото</b> за пару секунд', '🤖 <b>ИИ-тренер</b> 24/7', '🍽 <b>Рацион</b> на неделю', '🏋️ <b>883 упражнения</b> с техникой', '📏 <b>13 замеров</b> и пропорции', '🛡 <b>Возврат</b> 14 дней', '🇷🇺 <b>Данные</b> в России'];
- const tk = $('#tick'); tk.innerHTML = [...T, ...T].map(x => `<span>${x}</span>`).join('');
- // появление блоков
- const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
- document.querySelectorAll('.rv').forEach(el => io.observe(el));
- // счётчик в кольце калорий
- const n = $('.ring [data-n]'); if (n && !reduce) { const to = +n.dataset.n, t0 = performance.now(); const st = t => { const p = Math.min(1, (t - t0) / 2200); n.textContent = Math.round(2130 - (2130 - to) * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }
- // всплывающее окно: по кнопке, через 20 секунд или при попытке уйти со страницы (один раз за визит)
- const pop = $('#pop'), fab = $('#fab');
- let shown = false;
- const open = () => {
-  pop.classList.add('on'); fab.querySelector('.bdg').hidden = true; onScroll();
-  if (shown) return; shown = true; try { sessionStorage.setItem('t24pop', '1'); } catch (e) {}
-  setTimeout(() => {
-   $('#popMsg').innerHTML = '<div class="msg">Привет! 👋 Я Тренер 24. Помогу подобрать тариф и составлю план под твою цель. С чего начнём?</div>';
-   $('#popQs').hidden = false; $('#popGo').hidden = false;
-  }, reduce ? 0 : 1100);
- };
- const close = () => { pop.classList.remove('on'); onScroll(); };
- fab.onclick = () => pop.classList.contains('on') ? close() : open();
- $('#popX').onclick = close;
- let seen = false; try { seen = sessionStorage.getItem('t24pop') === '1'; } catch (e) {}
- if (!seen) {
-  setTimeout(() => { if (!shown) open(); }, 20000);
-  document.addEventListener('mouseout', e => { if (!shown && !e.relatedTarget && e.clientY < 10) open(); });
- }
-})();
-</script>
+<script src="premium.js" defer></script>
 </body>
 </html>
