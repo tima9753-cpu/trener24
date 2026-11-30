@@ -193,13 +193,13 @@ module.exports = async (req, res) => {
           'Ответ — JSON: {"n": "название по-русски, до 60 символов, с большой буквы, без английских слов", "steps": ["3–6 коротких шагов техники на «ты», каждый — одно предложение до 160 символов"]}. ' +
           'Название: привычное в зале, существительное во множественном числе для повторяющихся движений, все слова согласованы по роду и числу. Примеры: Alternate Hammer Curl → Попеременные сгибания «молот»; ' +
           'Incline Dumbbell Press → Жим гантелей на наклонной скамье; Seated Cable Rows → Тяга нижнего блока сидя; Standing Calf Raises → Подъёмы на носки стоя; Lying Leg Curls → Сгибания ног лёжа в тренажёре; ' +
-          'Hanging Leg Raise → Подъёмы ног в висе; Romanian Deadlift → Румынская тяга; Arnold Dumbbell Press → Жим Арнольда; Kettlebell Swing → Махи гирей; Child\'s Pose → Поза ребёнка; 90/90 Hamstring → Растяжка задней поверхности бедра 90/90. ' +
+          'Hanging Leg Raise → Подъёмы ног в висе; Kettlebell Windmill → Мельница с гирей; Adductor (foam roll) → Прокатка приводящих мышц роллом; Romanian Deadlift → Румынская тяга; Arnold Dumbbell Press → Жим Арнольда; Kettlebell Swing → Махи гирей; Child\'s Pose → Поза ребёнка; 90/90 Hamstring → Растяжка задней поверхности бедра 90/90. ' +
           'Шаги — по сути исходной инструкции, без выдуманных деталей; переводи дюймы в сантиметры; убери «повтори нужное число раз», «это исходное положение» и подобные пустые фразы. ' +
           'Термины: штанга, гантели, гиря, блок, кроссовер, тренажёр, скамья, резинка, фитбол, медбол, турник, брусья, EZ-гриф.' },
         { role: 'user', content: 'Название: ' + en + '\nИнструкция:\n' + steps.map((s, i) => (i + 1) + '. ' + s).join('\n') }
-      ], true, 900, 0.2);
+      ], true, 900, 0.2, VISION); // точная модель: перевод делается один раз на упражнение и хранится на сервере
       const r = JSON.parse(out);
-      const n = String(r.n || '').replace(/["«»]/g, '').trim().slice(0, 60);
+      const n = String(r.n || '').replace(/^["«]|["»]$/g, '').trim().slice(0, 60);
       const st = (Array.isArray(r.steps) ? r.steps : []).map(x => String(x).trim().slice(0, 220)).filter(Boolean).slice(0, 7);
       if (!n || !st.length) return res.status(502).json({ error: 'Пустой перевод' });
       return res.json({ n, steps: st });
