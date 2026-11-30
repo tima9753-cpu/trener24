@@ -9,6 +9,8 @@
 //   CRON_SECRET    — случайная строка для ежедневных постов
 //   DB_PATH        — путь к базе, по умолчанию ./data/trener24.sqlite
 //   PORT           — порт, по умолчанию 3000
+//   ADMIN_IDS      — Telegram ID владельцев через запятую: им в профиле видна «База клиентов»
+//   NOTIFY_BM      — 0, чтобы выключить разовое напоминание о замерах
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -116,6 +118,8 @@ app.use(express.json({ limit: '6mb' }));
 // каталог упражнений и их картинки: локальная копия открытой базы + русский перевод (server/exdb.js)
 const EXDB = require('./exdb').create(db, { AI_PROXY, PROXY_SIG: TOKEN ? PROXY_SIG : '' });
 EXDB.mount(app);
+// база клиентов для владельца (ADMIN_IDS в .env — Telegram ID через запятую)
+require('./admin').create(db, { token: TOKEN, checkInitData, admins: process.env.ADMIN_IDS }).mount(app);
 
 // мини-приложение
 app.get(['/app', '/app/'], (req, res) => {

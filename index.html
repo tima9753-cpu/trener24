@@ -300,6 +300,7 @@ input,select{font:inherit;font-size:16px;width:100%;min-height:50px;border-radiu
   <div class="list" id="trainList"></div>
   <div class="sec">Мои данные</div>
   <div class="list" id="dataList"></div>
+  <div id="admBox" hidden><div class="sec">Владелец</div><div class="list"><button class="li" id="admOpen"><span class="ic">👥</span><span class="sp">База клиентов</span><span class="v" id="admCnt"></span></button></div></div>
   <div class="sec">Другое</div>
   <div class="list" style="overflow:visible;position:relative">
    <button class="li" id="support"><span class="ic">💬</span><span class="sp">Поддержка</span><span class="v">чат</span></button>
@@ -1222,6 +1223,27 @@ try{CS=tg&&tg.CloudStorage&&tg.isVersionAtLeast&&tg.isVersionAtLeast('6.9')&&LIV
 TS=load('ts',{});
 const SYNCK=['p','log','wh','done','ws','wl','prd','mp','bm','chk','inv','prem'];
 const csCall=(m,...a)=>new Promise(r=>{try{CS[m](...a,(e,v)=>r(e?null:v))}catch(x){r(null)}});
+/* ---------- база клиентов (только владельцу; права проверяет сервер) ---------- */
+let ADMQ='',ADMT=0;
+async function admCall(body){const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...body})});const o=await r.json().catch(()=>({}));if(!r.ok)throw new Error(o.error||'Ошибка '+r.status);return o}
+function admInit(){if(!SRV)return;admCall({op:'me'}).then(o=>{if(o.admin){$('#admBox').hidden=false;$('#admCnt').textContent=o.total}}).catch(()=>{})}
+const admDt=t=>t?new Date(t).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+const admAgo=t=>{const m=(Date.now()-t)/6e4;return m<60?Math.max(1,Math.round(m))+' мин назад':m<1440?Math.round(m/60)+' ч назад':Math.round(m/1440)+' дн назад'};
+async function admSheet(q){ADMQ=q==null?ADMQ:q;openSheet(head('База клиентов','Загружаю…')+'<div class="scan"></div>');
+ let o;try{o=await admCall({op:'list',q:ADMQ})}catch(e){openSheet(head('База клиентов','Ошибка')+`<p class="note">${esc(e.message)}</p>`);return}const s=o.stats;
+ openSheet(head('База клиентов',`Всего ${s.total} · данные хранятся на сервере в РФ`)+`<div class="sumg" style="margin:0 0 10px"><div><b>${s.today}</b><small>новых сегодня</small></div><div><b>${s.week}</b><small>за 7 дней</small></div><div><b>${s.active1}</b><small>активны за сутки</small></div><div><b>${s.active7}</b><small>активны за 7 дней</small></div><div><b>${s.profile}</b><small>прошли анкету</small></div><div><b>${s.paid}</b><small>с подпиской</small></div></div>
+ ${s.refs.length?`<p class="note" style="text-align:left">Пришли по ссылкам: ${s.refs.map(([r,n])=>esc(r)+' — '+n).join(', ')}</p>`:''}
+ <input id="admQ" placeholder="Поиск: имя, @username, ID" value="${esc(ADMQ)}" autocomplete="off"><p class="note" style="text-align:left;margin:6px 0">${ADMQ?`Найдено: ${o.found}`:'Сначала — кто заходил недавно'}</p>
+ ${o.users.map(u=>`<button class="pick" data-adm="${u.id}"><span class="exth ph2">${u.sex==='f'?'👩':u.sex==='m'?'👨':'👤'}</span><span class="sp"><b>${esc(u.name||'Без имени')}${u.user?' · @'+esc(u.user):''}</b><small>${u.goal?esc(u.goal)+(u.w?` · ${u.w} кг`:'')+' · ':''}${u.profile?'':'анкета не пройдена · '}был ${admAgo(u.last)}</small></span><span class="add">›</span></button>`).join('')||'<p class="note">Никого не нашлось</p>'}
+ ${o.found>o.users.length?`<p class="note">Показаны первые ${o.users.length} — уточни поиск</p>`:''}<button class="btn alt" id="admCsv" style="margin-top:10px">📤 Выгрузить всю базу в чат с ботом (CSV для Excel)</button>`);
+ const i=$('#admQ');i.oninput=()=>{clearTimeout(ADMT);ADMT=setTimeout(()=>{const v=i.value;admSheet(v).then(()=>{const j=$('#admQ');if(j){j.focus();j.setSelectionRange(v.length,v.length)}})},450)}}
+async function admUser(id){openSheet(head('Клиент','Загружаю…')+'<div class="scan"></div>');let u;try{u=await admCall({op:'user',id})}catch(e){openSheet(head('Клиент','Ошибка')+`<p class="note">${esc(e.message)}</p><button class="btn alt" id="admBack">‹ К списку</button>`);return}
+ const r=(a,b)=>b!==''&&b!=null?`<div class="pr"><div><span>${a}</span><b>${b}</b></div></div>`:'',bm=u.bmLast?BMF.filter(([k])=>u.bmLast[k]).map(([k,n])=>`${n.toLowerCase()} ${String(u.bmLast[k]).replace('.',',')}`).join(', '):'';
+ const AIN={photo:'фото еды',text:'еда текстом',chat:'чат с тренером',program:'программы',meal:'рационы',barcode:'штрихкоды',machine:'тренажёры'};
+ openSheet(head(esc(u.name||'Без имени'),(u.user?'@'+esc(u.user)+' · ':'')+'ID '+u.id)+`<div class="card"><div class="prop">${r('Пришёл',admDt(u.created))}${r('Был в приложении',admDt(u.last))}${r('Согласие на обработку данных',u.consent?'да':'нет')}${r('Пришёл по ссылке',esc(u.ref))}${r('Подписка',esc(u.sub)||'нет')}</div></div>
+ <div class="card"><div class="prop">${u.profile?r('Пол, возраст',(u.sex==='m'?'муж':'жен')+(u.age?', '+u.age:''))+r('Рост',u.h?u.h+' см':'')+r('Цель',esc(u.goal)+(u.goalW?` · ${u.goalW} кг`:''))+r('Вес',u.weight?`${kg(u.weight.first.w)} → ${kg(u.weight.last.w)} кг`:kg(u.w)+' кг')+r('Тренируется',esc(u.place)+(u.days?` · ${u.days} р/нед`:'')+(u.level?` · ${esc(u.level)}`:''))+r('Ограничения здоровья',u.flags.length?u.flags.map(f=>(FLAGS.find(x=>x[0]===f)||[,,f])[2]).join(', '):'нет'):r('Анкета','не пройдена')}</div></div>
+ <div class="card"><div class="prop">${r('Дней с записями еды',u.foodDays+(u.lastFood?` · последний ${pk(u.lastFood).toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}`:''))}${r('Завершённых тренировок',u.workouts+(u.lastW?` · последняя ${pk(u.lastW).toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}`:''))}${r('Запросы к ИИ',Object.entries(u.ai).map(([k,n])=>(AIN[k]||k)+' '+n).join(', ')||'нет')}</div>${bm?`<p class="note" style="text-align:left;margin-top:8px">Замеры: ${esc(bm)}</p>`:''}</div>
+ ${u.user?`<button class="btn" id="admTg" data-u="${esc(u.user)}">Написать в Telegram</button>`:''}<button class="btn alt" id="admBack" style="margin-top:8px">‹ К списку</button>`)}
 async function srvCall(body){try{const r=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...body})});return r.ok?await r.json():null}catch(e){return null}}
 function csMark(k){if((!CS&&!SRV)||!TS||!SYNCK.includes(k))return;if(!CSREADY){csQ.add(k);return}TS[k]=Date.now();try{localStorage.setItem(KP+'ts',JSON.stringify(TS))}catch(e){}csQ.add(k);clearTimeout(csT);csT=setTimeout(csFlush,2500)}
 function csPack(k){let v=localStorage.getItem(KP+k)||'null';if(k==='log'){try{const o=JSON.parse(v)||{};for(const d in o)for(const m in (o[d].m||{}))o[d].m[m]=o[d].m[m].map(x=>x.img?{...x,img:''}:x);v=JSON.stringify(o)}catch(e){}}return v}
@@ -1442,7 +1464,7 @@ function ask(q){q=String(q).trim().slice(0,800);if(!q)return;C.push({t:q});drawC
  const fail=er=>{C.push({a:1,t:'Не получилось: '+er.message+'. Попробуй ещё раз.'});drawChat()};
  if(isMeal)ai({type:'meal',wish:q,profile:profileForAI(),norm:norm()}).then(r=>{const m=sanitizeMeal(r.meal);if(m)C.push({a:1,t:mealText(m)+'\n\nМеню повторяется по неделям весь месяц, а норма пересчитывается по весу.',meal:m});else{const l=localMeal(q);C.push({a:1,t:'ИИ сейчас не успел — вот рацион из базы под твою норму и пожелания:\n\n'+mealText(l),meal:l})}drawChat()}).catch(()=>{const l=localMeal(q);C.push({a:1,t:'ИИ сейчас не ответил — вот рацион из базы под твою норму и пожелания:\n\n'+mealText(l),meal:l});drawChat()});
  else if(isProg)ai({type:'program',wish:q,profile:profileForAI(),allowed:allowedEx()}).then(r=>{const pr=sanitizeProg(r.program);C.push(pr?{a:1,t:progText(pr),prog:pr}:{a:1,t:'Не получилось составить программу — опиши запрос чуть подробнее.'});drawChat()}).catch(fail);
- else ai({type:'chat',messages:C.slice(-8).map(m=>({a:m.a,t:String(m.t).slice(0,600)})),profile:profileForAI(),norm:norm(),eaten:S0(key(today)),context:aiContext()}).then(r=>{C.push({a:1,t:r.reply});drawChat()}).catch(fail)}
+ else ai({type:'chat',messages:C.slice(-12).map(m=>({a:m.a,t:String(m.t).slice(0,1500)})),profile:profileForAI(),norm:norm(),eaten:S0(key(today)),context:aiContext()}).then(r=>{C.push({a:1,t:r.reply});drawChat()}).catch(fail)}
 $('#openCoach').onclick=()=>{haptic();coach()};
 
 /* ---------- machine by photo ---------- */
@@ -1600,6 +1622,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
    try{Object.keys(localStorage).filter(k=>k.startsWith(KP)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()})()}
   if(t.id==='bmAdd')bmSheet();
   if(t.id==='bmGo')bmSave();
+  if(t.id==='admOpen')admSheet('');
+  if(d.adm)admUser(+d.adm);
+  if(t.id==='admBack')admSheet();
+  if(t.id==='admTg'){const u='https://t.me/'+t.dataset.u;try{tg.openTelegramLink(u)}catch(x){location.href=u}}
+  if(t.id==='admCsv'){t.disabled=true;t.textContent='Отправляю…';admCall({op:'csv'}).then(()=>{toast('Файл отправлен в чат с ботом');t.textContent='✓ Отправлено в чат с ботом'}).catch(e=>{toast(e.message);t.disabled=false;t.textContent='📤 Выгрузить всю базу в чат с ботом (CSV для Excel)'})}
   if(t.id==='lagGo'){if((P.lag||[]).length){P.lag=[];toast('Программа без акцентов')}else{P.lag=bmAnalyze().lag.map(x=>x.k);toast('Добавил упражнения на отстающие мышцы')}save('p',P);render();haptic()}
   if(t.id==='newsCh'){try{tg.openTelegramLink(NEWS_LINK)}catch(x){location.href=NEWS_LINK}}
  if(d.edit)edit(d.edit);
@@ -1627,7 +1654,7 @@ $('#segStat').onclick=e=>{const b=e.target.closest('button');if(!b)return;range=
 let COMM=null;async function community(k){try{if(!COMM)COMM=await (await fetch('/api/bot?cfg=1')).json()}catch(e){COMM=null}
  const l=COMM&&COMM[k];if(!l){toast('Сообщество откроется совсем скоро 💪');return}
  if(tg&&tg.openTelegramLink)tg.openTelegramLink(l);else location.href=l}
-catLoad();go(view);subGate();csRestore();
+catLoad();go(view);subGate();csRestore();admInit();
 // ссылка из бота «Добавить замеры»: /app/?open=bm
 try{if(new URLSearchParams(location.search).get('open')==='bm'&&!FIRST)setTimeout(()=>{go('stats');bmSheet()},400)}catch(e){}
 (function tc(){clock();setTimeout(tc,1000-Date.now()%1000+20)})();
