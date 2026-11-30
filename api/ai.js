@@ -170,7 +170,7 @@ module.exports = async (req, res) => {
     if (psig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(psig), Buffer.from(want))) return res.status(401).json({ error: 'bad sig' });
     if (limited('bot', 'chat')) return res.status(429).json({ error: 'limit' });
     try {
-      const out = await openai([{ role: 'system', content: String(b.system || '').slice(0, 4000) }, { role: 'user', content: String(b.user || '').slice(0, 4000) }], !!b.json, Math.min(1500, +b.maxTokens || 500), 0.8);
+      const out = await openai([{ role: 'system', content: String(b.system || '').slice(0, 4000) }, { role: 'user', content: String(b.user || '').slice(0, 4000) }], !!b.json, Math.min(1500, +b.maxTokens || 500), 0.8, process.env.CHAT_MODEL || 'gpt-4.1-mini');
       return res.json({ out });
     } catch (e) { return res.status(502).json({ error: 'ИИ временно недоступен' }); }
   }
@@ -306,10 +306,11 @@ module.exports = async (req, res) => {
         String(P.regime || '').slice(0, 600) + ' ' + (P.strength ? 'Рабочие веса (первый → последний): ' + String(P.strength).slice(0, 500) + '. ' : '') +
         String(b.context || '').slice(0, 3000);
       // модель выбирает наш сервер (по тарифу человека); из приложения напрямую выбрать нельзя
-      const chatModel = viaSrv && CHAT_MODELS.has(b.model) ? b.model : (process.env.CHAT_MODEL || VISION);
+      // по умолчанию gpt-4.1-mini: по сравнению 01.12.2026 качество как у gpt-4o, а цена в ~8 раз ниже
+      const chatModel = viaSrv && CHAT_MODELS.has(b.model) ? b.model : (process.env.CHAT_MODEL || 'gpt-4.1-mini');
       const hist = (Array.isArray(b.messages) ? b.messages : []).slice(-12)
         .map(m => ({ role: m.a ? 'assistant' : 'user', content: String(m.t || '').slice(0, 1500) }));
-      const out = await openai([{ role: 'system', content: CHAT_RULES }, { role: 'system', content: 'Данные пользователя: ' + data }, ...hist], false, 1200, 0.6, chatModel); // чат — сильная модель, как в обычном ChatGPT
+      const out = await openai([{ role: 'system', content: CHAT_RULES }, { role: 'system', content: 'Данные пользователя: ' + data }, ...hist], false, 1200, 0.6, chatModel);
       return res.json({ reply: out });
     }
     return res.status(400).json({ error: 'Неизвестный запрос' });

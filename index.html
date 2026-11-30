@@ -1223,6 +1223,13 @@ try{CS=tg&&tg.CloudStorage&&tg.isVersionAtLeast&&tg.isVersionAtLeast('6.9')&&LIV
 TS=load('ts',{});
 const SYNCK=['p','log','wh','done','ws','wl','prd','mp','bm','chk','inv','prem'];
 const csCall=(m,...a)=>new Promise(r=>{try{CS[m](...a,(e,v)=>r(e?null:v))}catch(x){r(null)}});
+/* ---------- тариф: на бесплатном фото не распознаём (права всё равно проверяет сервер) ---------- */
+let TIER=null;
+function tierInit(){if(!SRV)return;fetch('/api/me',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})}).then(r=>r.ok?r.json():null).then(o=>{if(o)TIER=o}).catch(()=>{})}
+function photoGate(){if(!TIER||TIER.photo)return false;
+ openSheet(head('Фото — в Premium','Бесплатный тариф')+`<div class="freebox">${icon('i-star')}<h2>Калории по фото</h2><p>Распознавание еды, этикеток и тренажёров по фото доступно в Premium</p></div>
+ <p style="font-weight:600;line-height:1.5">Бесплатно можно описать блюдо словами — посчитаю калории и БЖУ, или ввести штрихкод цифрами. ИИ-тренеру можно задавать вопросы.</p>
+ <button class="btn" data-act="txt">✍️ Описать словами</button><button class="btn alt" data-act="prod" style="margin-top:8px">Собрать из продуктов</button><button class="btn alt" id="premBtn" style="margin-top:8px">⭐ Что даёт Premium</button>`);return true}
 /* ---------- база клиентов (только владельцу; права проверяет сервер) ---------- */
 let ADMQ='',ADMT=0;
 async function admCall(body){const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,...body})});const o=await r.json().catch(()=>({}));if(!r.ok)throw new Error(o.error||'Ошибка '+r.status);return o}
@@ -1545,8 +1552,8 @@ function exSheet(n,mode){const X=EX[n];if(!X)return;
  <div class="why"><b>Зачем это упражнение</b><p>${esc(pe?pe.why:PWHY[X.pt]||'')}</p><b style="display:block;margin-top:10px">Почему этот вариант</b><p>${esc(vwhy(X))}</p>${X.lv?`<p class="exwhy" style="margin-top:8px"><b>Уровень:</b> ${LVN[X.lv]}${X.lv==='adv'&&P.level==='beg'?' — сначала освой базовые варианты':''}</p>`:''}</div>
  ${pe?`<p class="note" style="text-align:left">Сегодня: ${setsOf(pe)} × ${esc(pe.r)}${pe.rest?` · отдых ${pe.rest} с`:''}</p>`:''}${addB}${EXLIB?`<button class="btn alt" id="libBack" style="margin-top:10px">‹ Назад к каталогу</button>`:`<button class="btn" data-close style="margin-top:10px">Понятно</button>`}`);
  $('#sheet').dataset.ex=n;anRun()}
-function premium(){let pick='y';const draw=()=>{openSheet(head('Premium','Моя подписка')+`<div class="freebox">${icon('i-star')}<h2>${PREM?'Активна':'Бесплатно'}</h2><p>${PREM?'Все функции открыты':'В день: 3 фото еды, 10 вопросов тренеру и базовая программа'}</p></div>
- <ul class="feat"><li>Безлимитный подсчёт калорий по фото</li><li>ИИ-тренер в чате 24/7</li><li>Персональная программа и прогрессия весов</li><li>План питания с меню на неделю</li><li>Тренажёр по фото: как делать и анимация</li></ul>
+function premium(){let pick='y';const draw=()=>{openSheet(head('Premium','Моя подписка')+`<div class="freebox">${icon('i-star')}<h2>${PREM?'Активна':'Бесплатно'}</h2><p>${PREM?'Все функции открыты':'Программа, дневник, еда текстом и 10 вопросов тренеру в день'}</p></div>
+ <ul class="feat"><li>Калории по фото еды и этикеток</li><li>ИИ-тренер в чате 24/7</li><li>Персональная программа и прогрессия весов</li><li>План питания с меню на неделю</li><li>Тренажёр по фото: как делать и анимация</li></ul>
  <button class="plan" data-p="m" aria-pressed="${pick==='m'}"><span class="sp">Месяц</span><span class="price">490 ₽</span></button>
  <button class="plan" data-p="q" aria-pressed="${pick==='q'}"><span class="sp">3 месяца <span class="sale">−19%</span><br><small style="color:var(--mute);font-weight:700">397 ₽ в месяц</small></span><span class="price">1 190 ₽</span></button>
  <button class="plan" data-p="y" aria-pressed="${pick==='y'}"><span class="sp">Год <span class="sale">−41%</span><br><small style="color:var(--mute);font-weight:700">291 ₽ в месяц</small></span><span class="price">3 490 ₽</span></button>
@@ -1560,9 +1567,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.t!==undefined){selT=+d.t;render()}
  if(d.w!==undefined){const D=day(selF),i=+d.w;D.w=D.w===i+1?i:i+1;render();haptic()}
  if(d.add)addSheet(d.add);
- if(d.q){if(d.q==='📸 Тренажёр по фото')$('#mach').click();else ask(d.q)}
+ if(d.q){if(d.q==='📸 Тренажёр по фото'){if(!photoGate())$('#mach').click()}else ask(d.q)}
  if(d.del){const[m,i]=d.del.split('|');day(selF).m[m].splice(+i,1);render()}
- if(d.act){const a=d.act;if(a==='cam')$('#cam').click();if(a==='gal')$('#file').click();
+ if(d.act){const a=d.act;if((a==='cam'||a==='gal'||a==='scan')&&photoGate())return;if(a==='cam')$('#cam').click();if(a==='gal')$('#file').click();
   if(a==='fav'){const F=favs();openSheet(head('Недавние блюда','Добавить в '+target)+(F.length?F.map((f,i)=>`<button class="dish" data-fav="${i}" style="width:100%;text-align:left"><span class="ph">${f.img?`<img src="${f.img}" alt="">`:'⭐'}</span><div class="sp"><div class="nm">${esc(f.n)}</div><small>${f.g?f.g+' г · ':''}Б ${f.p} · Ж ${f.f} · У ${f.c}</small></div><span class="num">${f.k}</span></button>`).join(''):'<p style="font-weight:600;color:var(--mute)">Здесь появятся блюда, которые ты уже добавлял — чтобы вносить их в один тап.</p>'))}
   if(a==='txt'){openSheet(head('Опиши, что съел','Добавить в '+target)+`<textarea id="tx" rows="3" placeholder="Например: гречка 200 г, курица 150 г, огурец, 2 яйца, кофе с молоком"></textarea><p class="note" style="text-align:left">Пиши продукты через запятую и указывай граммы или штуки — посчитаю точно. Без граммов возьму обычную порцию.</p><button class="btn" id="txGo" style="margin-top:10px">Посчитать</button>`);$('#tx').focus();
    $('#txGo').onclick=()=>{const v=$('#tx').value.trim();if(!v){$('#tx').focus();return}analyzing('');LASTIMG='';LASTTXT=v;const loc=textResult(v);if(loc){result(loc,'');return}if(LIVE)ai({type:'text',text:v}).then(r=>result(r,'')).catch(er=>{const pf=parseFood(v);if(!pf.items.length)return aiFail(er);const r={n:pf.items.map(x=>x.n.split(' (')[0]).join(', ').slice(0,80),items:pf.items,conf:'mid'};['k','p','f','c'].forEach(x=>r[x]=Math.round(pf.items.reduce((a,y)=>a+y[x+'100']*y.g/100,0)));r.g=pf.items.reduce((a,y)=>a+y.g,0);result(r,'');toast('Посчитал по базе без ИИ. Не нашёл: '+pf.miss.join(', ')+' — добавь кнопкой «+ Добавить продукт»')});else setTimeout(()=>result(guessText(v),''),1100)}}
@@ -1604,7 +1611,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.id==='plateGo')plateGo();
   if(t.id==='ownP')ownProduct();
   if(t.id==='opGo')ownProductSave();
-  if(t.id==='opScan')$('#scanF').click();
+  if(t.id==='opScan'&&!photoGate())$('#scanF').click();
   if(t.id==='opAI')opAIHint();
   if(t.id==='opCodeGo'){const c=$('#opCode').value.replace(/\D/g,'');if(c.length<8){toast('В штрихкоде 8–13 цифр');$('#opCode').focus()}else opLookup({code:c})}
   if(t.id==='toBot')toBot();
@@ -1635,7 +1642,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.id==='premBtn')premium();
  if(t.id==='invite'){const u=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};const link='https://t.me/trener24sportlivebot?start=ref'+(u.id||'');const sh='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('Считаю калории по фото и тренируюсь с ИИ-тренером — попробуй 💪');try{if(tg&&tg.openTelegramLink)tg.openTelegramLink(sh);else window.open(sh)}catch(e){toast('Не получилось открыть')}}
   if(t.id==='commPro')community('pro');
- if(t.id==='scanMachine'||t.id==='machAgain')$('#mach').click();
+ if((t.id==='scanMachine'||t.id==='machAgain')&&!photoGate())$('#mach').click();
  if(t.id==='planWhy')openSheet(head('Почему такая программа','Как мы её составили')+planWhy().map(x=>`<p style="font-weight:600;line-height:1.5">${esc(x)}</p>`).join('')+`<button class="btn" data-close>Понятно</button>`);
  if(d.rem){const a=d.rem;if(a==='train'){selT=wd(today);go('train')}else if(a.startsWith('t:')){selT=+a.slice(2);go('train')}else if(a.startsWith('meal:'))addSheet(a.slice(5));else if(a==='water'){const D=day(key(today));setW(D,wml(D)+250);render();toast('+250 мл воды')}}
  if(d.mday!==undefined)mealSheet(+d.mday);
@@ -1654,7 +1661,7 @@ $('#segStat').onclick=e=>{const b=e.target.closest('button');if(!b)return;range=
 let COMM=null;async function community(k){try{if(!COMM)COMM=await (await fetch('/api/bot?cfg=1')).json()}catch(e){COMM=null}
  const l=COMM&&COMM[k];if(!l){toast('Сообщество откроется совсем скоро 💪');return}
  if(tg&&tg.openTelegramLink)tg.openTelegramLink(l);else location.href=l}
-catLoad();go(view);subGate();csRestore();admInit();
+catLoad();go(view);subGate();csRestore();admInit();tierInit();
 // ссылка из бота «Добавить замеры»: /app/?open=bm
 try{if(new URLSearchParams(location.search).get('open')==='bm'&&!FIRST)setTimeout(()=>{go('stats');bmSheet()},400)}catch(e){}
 (function tc(){clock();setTimeout(tc,1000-Date.now()%1000+20)})();

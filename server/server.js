@@ -97,18 +97,22 @@ function auth(req, res) {
 }
 
 /* ---------- лимиты на ИИ: хранятся в базе, сутки по Оренбургу ---------- */
-// Бесплатно — как обещано на сайте (3 фото еды в день); Premium и владельцы (ADMIN_IDS) — большие лимиты.
-const LIM_FREE = { photo: 3, machine: 1, text: 10, chat: 10, program: 1, meal: 1, barcode: 5 };
-const LIM_PREM = { photo: 30, machine: 20, text: 60, chat: 150, program: 8, meal: 8, barcode: 40 };
+// Бесплатно: распознавания по фото нет (еда, тренажёр, этикетка), чат с тренером и еда текстом — есть.
+// Premium и владельцы (ADMIN_IDS) — большие лимиты. barcodeImg = штрихкод/этикетка по фото, barcode = штрихкод цифрами.
+const LIM_FREE = { photo: 0, machine: 0, barcodeImg: 0, text: 10, chat: 10, program: 1, meal: 1, barcode: 5 };
+const LIM_PREM = { photo: 30, machine: 20, barcodeImg: 40, text: 60, chat: 150, program: 8, meal: 8, barcode: 40 };
+const PHOTO_T = new Set(['photo', 'machine', 'barcodeImg']);
 const LIM = LIM_PREM; // какие типы вообще считаются
 const ADMINS = new Set(String(process.env.ADMIN_IDS || '').split(/[,\s]+/).filter(Boolean));
 const subOf = db.prepare('SELECT paid_until FROM subs WHERE tg_id=?');
 const isPrem = id => ADMINS.has(String(id)) || (() => { const s = subOf.get(id); return !!(s && s.paid_until > Date.now()); })();
 const limOf = (id, type) => (isPrem(id) ? LIM_PREM : LIM_FREE)[type];
-const LIM_WORD = { photo: 'фото еды', machine: 'фото тренажёра', text: 'запросов по еде', chat: 'вопросов тренеру', program: 'программ от ИИ', meal: 'рационов от ИИ', barcode: 'штрихкодов' };
+const LIM_WORD = { photo: 'фото еды', machine: 'фото тренажёра', barcodeImg: 'фото этикеток', text: 'запросов по еде', chat: 'вопросов тренеру', program: 'программ от ИИ', meal: 'рационов от ИИ', barcode: 'штрихкодов' };
+const PHOTO_FREE_MSG = 'Распознавание по фото — в Premium. Бесплатно можно описать блюдо словами («гречка 200 г, курица 150 г») или ввести штрихкод цифрами — посчитаю, а ИИ-тренеру можно задавать вопросы.';
 function limitMsg(id, type) {
   const n = limOf(id, type);
   if (isPrem(id)) return `Лимит на сегодня исчерпан (${n} ${LIM_WORD[type] || 'запросов'}) — продолжим завтра.`;
+  if (PHOTO_T.has(type)) return PHOTO_FREE_MSG;
   return `Бесплатно — ${n} ${LIM_WORD[type] || 'запросов'} в день, на сегодня лимит исчерпан. Продолжим завтра` +
     (type === 'photo' ? ', а пока можно описать блюдо словами' : '') + '. Безлимит будет в Premium.';
 }
@@ -119,13 +123,14 @@ const incUse = db.prepare(`INSERT INTO usage (tg_id, type, day, n) VALUES (?, ?,
 function overLimit(id, type) {
   if (!LIM[type]) return false;
   const r = getUse.get(id, type, today());
-  return !!r && r.n >= limOf(id, type);
+  return (r ? r.n : 0) >= limOf(id, type); // лимит 0 — функция недоступна совсем
 }
 // общий счётчик для приложения и бота (бот работает в этом же процессе и берёт его отсюда)
 global.T24_LIMIT = {
   over: (id, type) => overLimit(id, type),
   use: (id, type) => { if (LIM[type]) incUse.run(id, type, today()); },
-  msg: (id, type) => limitMsg(id, type)
+  msg: (id, type) => limitMsg(id, type),
+  prem: id => isPrem(id)
 };
 
 /* ---------- приложение ---------- */
@@ -150,6 +155,14 @@ app.get(['/app', '/app/'], (req, res) => {
 const SITE = path.join(ROOT, 'site');
 app.use(express.static(SITE, { extensions: ['html'], maxAge: '1h' }));
 
+// тариф человека: приложение заранее знает, доступно ли фото (права всё равно проверяются в /api/ai)
+app.post('/api/me', (req, res) => {
+  const u = auth(req, res);
+  if (!u) return;
+  const prem = isPrem(u.id);
+  res.json({ prem, photo: limOf(u.id, 'photo') > 0, lim: prem ? LIM_PREM : LIM_FREE });
+});
+
 // ИИ: проверяем пользователя и лимит здесь, сам запрос — через посредника за рубежом
 app.post('/api/ai', async (req, res) => {
   const b = req.body || {};
@@ -165,14 +178,15 @@ app.post('/api/ai', async (req, res) => {
     } catch (e) { return res.json({ sub: null }); }
   }
   if (!AI_TYPES.has(b.type)) return res.status(400).json({ error: 'Неизвестный запрос' });
-  if (overLimit(u.id, b.type)) return res.status(429).json({ error: limitMsg(u.id, b.type), limit: true });
+  const lt = b.type === 'barcode' && b.image ? 'barcodeImg' : b.type; // этикетка по фото считается как фото
+  if (overLimit(u.id, lt)) return res.status(429).json({ error: limitMsg(u.id, lt), limit: true, photo: PHOTO_T.has(lt) });
   try {
     const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 58000);
     const { initData, ...anon } = b; // за границу уходит запрос без имени и Telegram ID
     const r = await fetch(AI_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-t24-proxy': PROXY_SIG }, body: JSON.stringify(anon), signal: ctrl.signal });
     clearTimeout(timer);
     const text = await r.text();
-    if (r.ok && LIM[b.type]) incUse.run(u.id, b.type, today());
+    if (r.ok && LIM[lt]) incUse.run(u.id, lt, today());
     res.status(r.status).type('application/json').send(text);
   } catch (e) {
     res.status(502).json({ error: 'ИИ временно недоступен' });
