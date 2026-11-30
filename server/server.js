@@ -125,6 +125,10 @@ function overLimit(id, type) {
   const r = getUse.get(id, type, today());
   return (r ? r.n : 0) >= limOf(id, type); // лимит 0 — функция недоступна совсем
 }
+// откуда пришли в бота: /start site, /start ref_блогер и т. п. — для воронки в базе клиентов
+db.exec(`CREATE TABLE IF NOT EXISTS bot_starts (tg_id INTEGER NOT NULL, src TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (tg_id, src))`);
+const putStart = db.prepare('INSERT OR IGNORE INTO bot_starts (tg_id, src, t) VALUES (?, ?, ?)');
+global.T24_START = (id, src) => { const s = String(src || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40); if (id && s) putStart.run(id, s, Date.now()); };
 // общий счётчик для приложения и бота (бот работает в этом же процессе и берёт его отсюда)
 global.T24_LIMIT = {
   over: (id, type) => overLimit(id, type),

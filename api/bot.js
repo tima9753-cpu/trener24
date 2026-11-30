@@ -269,6 +269,8 @@ async function onPrivate(m, app, host) {
   if (COMMUNITY.pro.link) comm.push({ text: '⭐ PRO-чат', url: COMMUNITY.pro.link });
   if (comm.length) rows.push(comm);
   const txt = m.text || '';
+  const sp = txt.match(/^\/start\s+([\w-]{1,40})/); // источник перехода: сайт, блогер, реклама
+  if (sp && global.T24_START) { try { global.T24_START(m.from && m.from.id, sp[1]); } catch (e) { /* не мешаем ответу */ } }
   if (/^\/(start support|support)/.test(txt)) {
     return tg('sendMessage', { chat_id: m.chat.id, text: '💬 Поддержка Тренер 24\n\nНапиши свой вопрос ответом на это сообщение — можно с фото или скриншотом. Я передам его команде, ответ придёт сюда же.', reply_markup: { force_reply: true, input_field_placeholder: 'Опиши, что случилось' } });
   }
@@ -281,7 +283,7 @@ async function onPrivate(m, app, host) {
   return tg('sendMessage', {
     chat_id: m.chat.id,
     text: `Привет${name ? ', ' + name : ''}! 👋 Я — Тренер 24, твой ИИ-тренер в кармане.\n\n` +
-      '📸 Считаю калории и БЖУ по фото еды — можно прямо здесь, пришли фото или напиши «гречка 200 г»\n🏷 Пришли фото штрихкода или этикетки — найду КБЖУ продукта\n🏋️ Даю программу тренировок под твою цель\n📊 Слежу за весом, водой и прогрессом\n💬 Отвечаю на вопросы 24/7\n\n' +
+      '🏋️ Составлю программу тренировок под твою цель\n🍽 Посчитаю калории и БЖУ — напиши прямо здесь «гречка 200 г, курица 150 г»\n📸 По фото еды и этикеток — в Premium\n📊 Слежу за весом, замерами и прогрессом\n💬 Отвечаю на любые вопросы 24/7\n\n' +
       'Жми кнопку ниже — займёт 1 минуту, чтобы рассчитать твой план 👇',
     reply_markup: { inline_keyboard: rows }
   });

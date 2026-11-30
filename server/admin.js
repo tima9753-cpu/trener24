@@ -25,6 +25,7 @@ function create(db, { token, checkInitData, admins }) {
     };
   };
 
+  const starts = (() => { try { return db.prepare('SELECT src, COUNT(*) n FROM bot_starts GROUP BY src ORDER BY n DESC LIMIT 10'); } catch (e) { return null; } })();
   function list(q) {
     const all = users.all().map(row);
     const now = Date.now(), day = 864e5;
@@ -38,6 +39,7 @@ function create(db, { token, checkInitData, admins }) {
       profile: all.filter(u => u.profile).length,
       bm: all.filter(u => u.bm).length,
       paid: all.filter(u => u.sub).length,
+      sources: starts ? starts.all().map(r => [r.src, r.n]) : [],
       refs: Object.entries(all.reduce((a, u) => { if (u.ref) a[u.ref] = (a[u.ref] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 10)
     };
     const s = String(q || '').trim().toLowerCase().replace(/^@/, '');
