@@ -271,6 +271,21 @@ async function onPrivate(m, app, host) {
   const txt = m.text || '';
   const sp = txt.match(/^\/start\s+([\w-]{1,40})/); // источник перехода: сайт, блогер, реклама
   if (sp && global.T24_START) { try { global.T24_START(m.from && m.from.id, sp[1]); } catch (e) { /* не мешаем ответу */ } }
+  // заявка на Premium с сайта: /start buy_month | buy_3m | buy_year | site_price
+  const PLANS = { buy_month: ['Месяц', '490 ₽'], buy_3m: ['3 месяца', '1 190 ₽ (397 ₽ в месяц)'], buy_year: ['Год', '3 490 ₽ (291 ₽ в месяц, −41%)'] };
+  if (sp && (PLANS[sp[1]] || sp[1] === 'site_price')) {
+    const pl = PLANS[sp[1]];
+    const perks = '📸 калории по фото еды и этикеток\n🤖 ИИ-тренер без ограничений\n🍽 рацион на неделю от ИИ\n🏋️ тренажёр по фото\n📏 программа под твои замеры';
+    const btns = [[{ text: '⭐ Год — 3 490 ₽', url: `https://t.me/${BOT}?start=buy_year` }], [{ text: '3 месяца — 1 190 ₽', url: `https://t.me/${BOT}?start=buy_3m` }, { text: 'Месяц — 490 ₽', url: `https://t.me/${BOT}?start=buy_month` }], ...rows];
+    if (pl) {
+      const who = m.from || {};
+      for (const a of String(process.env.ADMIN_IDS || '').split(/[,\s]+/).filter(Boolean)) {
+        tg('sendMessage', { chat_id: a, text: `🔥 Заявка на Premium · ${pl[0]} (${pl[1]})\nот ${who.first_name || ''}${who.username ? ' @' + who.username : ''} · ID ${who.id}` }).catch(() => {});
+      }
+      return tg('sendMessage', { chat_id: m.chat.id, text: `⭐ Premium · ${pl[0]} — ${pl[1]}\n\nЧто входит:\n${perks}\n\nЗаявка принята ✅ Оплата прямо в боте откроется в ближайшие дни — мы пришлём ссылку на оплату первым тебе. А пока жми «Открыть»: программа и дневник уже работают бесплатно.`, reply_markup: { inline_keyboard: rows } });
+    }
+    return tg('sendMessage', { chat_id: m.chat.id, text: `Тарифы Premium:\n\n⭐ Год — 3 490 ₽ (291 ₽ в месяц, выгоднее всего)\n• 3 месяца — 1 190 ₽ (397 ₽ в месяц)\n• Месяц — 490 ₽\n\nВ любой тариф входит:\n${perks}\n\nВыбери срок 👇`, reply_markup: { inline_keyboard: btns } });
+  }
   if (/^\/(start support|support)/.test(txt)) {
     return tg('sendMessage', { chat_id: m.chat.id, text: '💬 Поддержка Тренер 24\n\nНапиши свой вопрос ответом на это сообщение — можно с фото или скриншотом. Я передам его команде, ответ придёт сюда же.', reply_markup: { force_reply: true, input_field_placeholder: 'Опиши, что случилось' } });
   }
