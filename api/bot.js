@@ -185,6 +185,11 @@ function botLimited(uid, kind, max) {
   const k = uid + ':' + kind + ':' + new Date().toISOString().slice(0, 10), n = (BOTLIM.get(k) || 0) + 1;
   if (BOTLIM.size > 20000) BOTLIM.clear(); BOTLIM.set(k, n); return n > max;
 }
+// На нашем сервере лимиты общие с приложением (бесплатно / Premium) и считаются только удачные ответы;
+// на Vercel — простой счётчик в памяти.
+const limHit = (uid, kind, max) => global.T24_LIMIT ? global.T24_LIMIT.over(uid, kind) : botLimited(uid, kind, max);
+const limUse = (uid, kind) => { if (global.T24_LIMIT) global.T24_LIMIT.use(uid, kind); };
+const limMsg = (uid, kind, fallback) => global.T24_LIMIT ? global.T24_LIMIT.msg(uid, kind) : fallback;
 // Запрос к ИИ-модулю: на Vercel — к себе же, на своём сервере — через посредника. Подпись HMAC от токена, без имени и ID.
 async function foodAPI(body, host) {
   const url = process.env.AI_PROXY || `https://${host}/api/ai`;
@@ -223,34 +228,36 @@ async function onFood(m, host, rows) {
   const chat = m.chat.id, uid = m.from && m.from.id || chat, txt = (m.text || m.caption || '').trim();
   const kb = { reply_markup: { inline_keyboard: rows } };
   if (m.photo) {
-    if (botLimited(uid, 'photo', 20)) return tg('sendMessage', { chat_id: chat, text: 'На сегодня лимит фото исчерпан (20). Опиши блюдо словами — посчитаю.' });
+    if (limHit(uid, 'photo', 20)) return tg('sendMessage', { chat_id: chat, text: limMsg(uid, 'photo', 'На сегодня лимит фото исчерпан (20). Опиши блюдо словами — посчитаю.'), ...kb });
     await tg('sendChatAction', { chat_id: chat, action: 'typing' });
     const img = await photoData(m);
     if (!img) return tg('sendMessage', { chat_id: chat, text: 'Не получилось скачать фото — пришли его ещё раз.' });
     const pack = /штрих|этикет|упаков|состав|кбжу|баркод|barcode/i.test(txt);
     if (!pack) {
       const r = await foodAPI({ type: 'photo', image: img, hint: txt.slice(0, 200) }, host);
-      if (r && !r.error && r.k) return tg('sendMessage', { chat_id: chat, text: foodReply(r), ...kb });
+      if (r && !r.error && r.k) { limUse(uid, 'photo'); return tg('sendMessage', { chat_id: chat, text: foodReply(r), ...kb }); }
     }
     const b = await foodAPI({ type: 'barcode', image: img }, host);
-    if (b && b.found) return tg('sendMessage', { chat_id: chat, text: packReply(b), ...kb });
+    if (b && b.found) { limUse(uid, 'photo'); return tg('sendMessage', { chat_id: chat, text: packReply(b), ...kb }); }
     if (b && b.error === 'ИИ недоступен') return tg('sendMessage', { chat_id: chat, text: 'ИИ сейчас не отвечает 😔 Попробуй через минуту или опиши блюдо словами.' });
     return tg('sendMessage', { chat_id: chat, text: b && b.code ? `Штрихкод ${b.code} не нашёл в базе. Сфотографируй таблицу «Пищевая ценность» на упаковке — прочитаю с неё.` : 'Не разобрал, что на фото. Сфотографируй тарелку сверху при хорошем свете или опиши словами: «плов 300 г, салат 150 г».' });
   }
   if (!txt) return;
   if (/^\d{8,14}$/.test(txt.replace(/\s/g, ''))) {
-    if (botLimited(uid, 'text', 60)) return tg('sendMessage', { chat_id: chat, text: 'На сегодня лимит запросов исчерпан — продолжим завтра.' });
+    if (limHit(uid, 'barcode', 60)) return tg('sendMessage', { chat_id: chat, text: limMsg(uid, 'barcode', 'На сегодня лимит запросов исчерпан — продолжим завтра.') });
     const b = await foodAPI({ type: 'barcode', code: txt.replace(/\s/g, '') }, host);
+    if (b && b.found) limUse(uid, 'barcode');
     return tg('sendMessage', { chat_id: chat, text: b && b.found ? packReply(b) : 'Такого штрихкода нет в базе. Сфотографируй таблицу «Пищевая ценность» на упаковке — прочитаю с неё.', ...(b && b.found ? kb : {}) });
   }
   await tg('sendChatAction', { chat_id: chat, action: 'typing' });
   if (!isQuestion(txt)) {
-    if (botLimited(uid, 'text', 60)) return tg('sendMessage', { chat_id: chat, text: 'На сегодня лимит запросов исчерпан — продолжим завтра.' });
+    if (limHit(uid, 'text', 60)) return tg('sendMessage', { chat_id: chat, text: limMsg(uid, 'text', 'На сегодня лимит запросов исчерпан — продолжим завтра.') });
     const r = await foodAPI({ type: 'text', text: txt.slice(0, 300) }, host);
-    if (r && !r.error && r.k) return tg('sendMessage', { chat_id: chat, text: foodReply(r, /\d\s*(г|гр|грамм\S*|кг|мл|л|шт)(?![а-яё])/i.test(txt)), ...kb });
+    if (r && !r.error && r.k) { limUse(uid, 'text'); return tg('sendMessage', { chat_id: chat, text: foodReply(r, /\d\s*(г|гр|грамм\S*|кг|мл|л|шт)(?![а-яё])/i.test(txt)), ...kb }); }
   }
-  if (botLimited(uid, 'chat', 40)) return tg('sendMessage', { chat_id: chat, text: 'Давай продолжим завтра — на сегодня лимит вопросов исчерпан. В приложении есть ИИ-тренер с полным контекстом твоего плана 👇', ...kb });
+  if (limHit(uid, 'chat', 40)) return tg('sendMessage', { chat_id: chat, text: limMsg(uid, 'chat', 'Давай продолжим завтра — на сегодня лимит вопросов исчерпан.'), ...kb });
   const a = await ai(COACH_DM, txt.slice(0, 2000), 900);
+  if (a) limUse(uid, 'chat');
   return tg('sendMessage', { chat_id: chat, text: a || 'Сейчас не получилось ответить — попробуй чуть позже 🙏', ...kb });
 }
 

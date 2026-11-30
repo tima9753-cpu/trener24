@@ -97,17 +97,36 @@ function auth(req, res) {
 }
 
 /* ---------- лимиты на ИИ: хранятся в базе, сутки по Оренбургу ---------- */
-const LIM = { photo: 30, machine: 20, text: 60, chat: 150, program: 8, meal: 8, barcode: 40 };
+// Бесплатно — как обещано на сайте (3 фото еды в день); Premium и владельцы (ADMIN_IDS) — большие лимиты.
+const LIM_FREE = { photo: 3, machine: 1, text: 10, chat: 10, program: 1, meal: 1, barcode: 5 };
+const LIM_PREM = { photo: 30, machine: 20, text: 60, chat: 150, program: 8, meal: 8, barcode: 40 };
+const LIM = LIM_PREM; // какие типы вообще считаются
+const ADMINS = new Set(String(process.env.ADMIN_IDS || '').split(/[,\s]+/).filter(Boolean));
+const subOf = db.prepare('SELECT paid_until FROM subs WHERE tg_id=?');
+const isPrem = id => ADMINS.has(String(id)) || (() => { const s = subOf.get(id); return !!(s && s.paid_until > Date.now()); })();
+const limOf = (id, type) => (isPrem(id) ? LIM_PREM : LIM_FREE)[type];
+const LIM_WORD = { photo: 'фото еды', machine: 'фото тренажёра', text: 'запросов по еде', chat: 'вопросов тренеру', program: 'программ от ИИ', meal: 'рационов от ИИ', barcode: 'штрихкодов' };
+function limitMsg(id, type) {
+  const n = limOf(id, type);
+  if (isPrem(id)) return `Лимит на сегодня исчерпан (${n} ${LIM_WORD[type] || 'запросов'}) — продолжим завтра.`;
+  return `Бесплатно — ${n} ${LIM_WORD[type] || 'запросов'} в день, на сегодня лимит исчерпан. Продолжим завтра` +
+    (type === 'photo' ? ', а пока можно описать блюдо словами' : '') + '. Безлимит будет в Premium.';
+}
 const AI_TYPES = new Set(['photo', 'machine', 'text', 'chat', 'program', 'meal', 'barcode']); // что приложение может просить у ИИ
 const getUse = db.prepare('SELECT n FROM usage WHERE tg_id=? AND type=? AND day=?');
 const incUse = db.prepare(`INSERT INTO usage (tg_id, type, day, n) VALUES (?, ?, ?, 1)
   ON CONFLICT(tg_id, type, day) DO UPDATE SET n = n + 1`);
 function overLimit(id, type) {
-  const lim = LIM[type];
-  if (!lim) return false;
+  if (!LIM[type]) return false;
   const r = getUse.get(id, type, today());
-  return r && r.n >= lim;
+  return !!r && r.n >= limOf(id, type);
 }
+// общий счётчик для приложения и бота (бот работает в этом же процессе и берёт его отсюда)
+global.T24_LIMIT = {
+  over: (id, type) => overLimit(id, type),
+  use: (id, type) => { if (LIM[type]) incUse.run(id, type, today()); },
+  msg: (id, type) => limitMsg(id, type)
+};
 
 /* ---------- приложение ---------- */
 const app = express();
@@ -146,7 +165,7 @@ app.post('/api/ai', async (req, res) => {
     } catch (e) { return res.json({ sub: null }); }
   }
   if (!AI_TYPES.has(b.type)) return res.status(400).json({ error: 'Неизвестный запрос' });
-  if (overLimit(u.id, b.type)) return res.status(429).json({ error: 'Лимит на сегодня исчерпан — попробуй завтра' });
+  if (overLimit(u.id, b.type)) return res.status(429).json({ error: limitMsg(u.id, b.type), limit: true });
   try {
     const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 58000);
     const { initData, ...anon } = b; // за границу уходит запрос без имени и Telegram ID
