@@ -113,12 +113,9 @@ app.disable('x-powered-by');
 app.set('trust proxy', 'loopback');
 app.use(express.json({ limit: '6mb' }));
 
-// картинки упражнений берём из открытой базы, как на Vercel
-app.get('/ex/*', (req, res) => {
-  const p = req.params[0].replace(/[^A-Za-z0-9_\-./]/g, '');
-  res.set('Cache-Control', 'public, max-age=604800');
-  res.redirect(302, 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/' + p);
-});
+// каталог упражнений и их картинки: локальная копия открытой базы + русский перевод (server/exdb.js)
+const EXDB = require('./exdb').create(db, { AI_PROXY, PROXY_SIG: TOKEN ? PROXY_SIG : '' });
+EXDB.mount(app);
 
 // мини-приложение
 app.get(['/app', '/app/'], (req, res) => {
@@ -225,8 +222,14 @@ setInterval(async () => {
   }
 }, 60e3).unref();
 
+/* ---------- напоминание о замерах тела в боте: один раз, днём ---------- */
+const NOTIFY = require('./notify').create(db, { token: TOKEN, appUrl: process.env.APP_URL });
+
 if (require.main === module) {
   if (!TOKEN) console.warn('BOT_TOKEN не задан — проверка пользователей и бот работать не будут');
   app.listen(PORT, '127.0.0.1', () => console.log('Тренер 24 слушает порт', PORT));
+  setTimeout(() => EXDB.worker().catch(e => console.error('exdb', e.message)), 5000);
+  setInterval(() => EXDB.worker().catch(e => console.error('exdb', e.message)), 3600e3).unref();
+  if (process.env.NOTIFY_BM !== '0') setInterval(() => NOTIFY.run().catch(e => console.error('notify', e.message)), 15 * 60e3).unref();
 }
-module.exports = { app, db, checkInitData };
+module.exports = { app, db, checkInitData, EXDB, NOTIFY };

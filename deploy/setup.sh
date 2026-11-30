@@ -30,6 +30,8 @@ id trener24 >/dev/null 2>&1 || useradd --system --home "$DIR" --shell /usr/sbin/
 if [ -d "$DIR/.git" ]; then git -C "$DIR" pull --ff-only; else git clone --depth 1 "$REPO" "$DIR"; fi
 mkdir -p "$DATA"
 cd "$DIR/server" && npm install --omit=dev --no-audit --no-fund
+# копия открытой базы упражнений: картинки и описания отдаёт наш сервер
+[ -d "$DATA/fedb/.git" ] || git clone -q --depth 1 https://github.com/yuhonas/free-exercise-db.git "$DATA/fedb" || echo "Базу упражнений скачать не удалось — картинки пойдут с GitHub"
 
 say "Пишу настройки (.env)"
 umask 077

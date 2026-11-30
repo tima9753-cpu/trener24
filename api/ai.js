@@ -183,6 +183,23 @@ module.exports = async (req, res) => {
   }
   if (!viaSrv && limited(user.id || 'anon', b.type)) return res.status(429).json({ error: b.type === 'chat' ? 'Слишком много сообщений подряд — передохни пару минут' : 'Лимит на сегодня исчерпан — попробуй завтра' });
   try {
+    if (b.type === 'extip') { // перевод упражнения из открытой базы: только с нашего сервера, результат кэшируется там
+      if (!viaSrv) return res.status(403).json({ error: 'forbidden' });
+      const en = String(b.name || '').slice(0, 120);
+      const steps = (Array.isArray(b.steps) ? b.steps : []).slice(0, 12).map(x => String(x).slice(0, 600));
+      if (!en) return res.status(400).json({ error: 'Нет названия' });
+      const out = await openai([
+        { role: 'system', content: 'Ты — редактор фитнес-приложения «Тренер 24». Переведи упражнение с английского на русский так, как говорят тренеры в российских залах. ' +
+          'Ответ — JSON: {"n": "название по-русски, до 60 символов, без кавычек и английских слов, с большой буквы", "steps": ["3–6 коротких шагов техники на «ты», каждый — одно предложение до 160 символов"]}. ' +
+          'Шаги — по сути исходной инструкции, без выдуманных деталей; убери «повтори нужное число раз» и подобные пустые фразы. Термины: штанга, гантели, гиря, блок, тренажёр, скамья, резинка, фитбол, турник.' },
+        { role: 'user', content: 'Название: ' + en + '\nИнструкция:\n' + steps.map((s, i) => (i + 1) + '. ' + s).join('\n') }
+      ], true, 900, 0.2);
+      const r = JSON.parse(out);
+      const n = String(r.n || '').replace(/["«»]/g, '').trim().slice(0, 60);
+      const st = (Array.isArray(r.steps) ? r.steps : []).map(x => String(x).trim().slice(0, 220)).filter(Boolean).slice(0, 7);
+      if (!n || !st.length) return res.status(502).json({ error: 'Пустой перевод' });
+      return res.json({ n, steps: st });
+    }
     if (b.type === 'photo') {
       if (typeof b.image !== 'string' || !b.image.startsWith('data:image/') || b.image.length > 3e6)
         return res.status(400).json({ error: 'Нет фото' });
