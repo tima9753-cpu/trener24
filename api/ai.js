@@ -199,7 +199,9 @@ module.exports = async (req, res) => {
         { role: 'user', content: 'Название: ' + en + '\nИнструкция:\n' + steps.map((s, i) => (i + 1) + '. ' + s).join('\n') }
       ], true, 900, 0.2, VISION); // точная модель: перевод делается один раз на упражнение и хранится на сервере
       const r = JSON.parse(out);
-      const n = String(r.n || '').replace(/^["«]|["»]$/g, '').trim().slice(0, 60);
+      let n = String(r.n || '').trim().replace(/"/g, '');
+      if (/^«[^«»]*»$/.test(n)) n = n.slice(1, -1); // всё название в кавычках — снимаем, внутренние «молот» оставляем
+      n = n.slice(0, 60);
       const st = (Array.isArray(r.steps) ? r.steps : []).map(x => String(x).trim().slice(0, 220)).filter(Boolean).slice(0, 7);
       if (!n || !st.length) return res.status(502).json({ error: 'Пустой перевод' });
       return res.json({ n, steps: st });
