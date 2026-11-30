@@ -113,3 +113,17 @@ footer .req{line-height:1.7}
 .doc p,.doc li{color:#d8d4dd;font-size:16px;margin-bottom:10px}
 .doc ol,.doc ul{padding-left:22px}
 .doc .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin:20px 0}
+
+/* цифры и полный список функций */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px 20px}
+.stat b{display:block;font-family:Unbounded,sans-serif;font-weight:800;font-size:clamp(28px,3.4vw,40px);line-height:1.05;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{display:block;color:var(--mute);font-weight:700;margin-top:8px;font-size:15px}
+.feats{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:40px}
+.feats .card h3{display:flex;align-items:center;gap:10px}
+.feats .card h3 i{font-style:normal;font-size:22px}
+.feats .ticks{margin-top:14px;gap:10px}
+.feats .ticks li{font-weight:600;font-size:15px;color:var(--ink,inherit)}
+.feats .ticks li em{font-style:normal;color:var(--mute);font-weight:600}
+.prem{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:rgba(255,107,44,.14);color:#ffb08a;margin-left:6px;vertical-align:2px}
+@media (max-width:860px){.stats{grid-template-columns:repeat(2,1fr)}.feats{grid-template-columns:1fr}}
