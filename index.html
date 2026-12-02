@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Тренер 24</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="/js/telegram-web-app.js?v=1"></script>
+<link href="/fonts/fonts.css" rel="stylesheet">
 <style>
 /* VOICE: бодрый тренер в кармане — коротко, тепло, без воды
    IDEA: ночная спортивная раздевалка: графит, неоновый жар коралла, объёмные «игрушечные» иконки
@@ -176,6 +175,11 @@ input,select{font:inherit;font-size:16px;width:100%;min-height:50px;border-radiu
 .freebox{border-radius:26px;padding:20px;background:var(--grad);margin-bottom:14px;position:relative;overflow:hidden}
 .freebox svg{position:absolute;right:-4px;bottom:-8px;width:120px;height:120px}
 .freebox h2{font-family:Unbounded,Manrope,system-ui,sans-serif;font-size:24px}.freebox p{margin:4px 0 0;font-weight:700;max-width:60%}
+.invHero{display:flex;gap:14px;align-items:center;border-radius:24px;padding:16px;background:var(--grad);margin-bottom:12px}.invHero p{margin:0;font-weight:600;font-size:14px}.invPct{font-family:Unbounded,Manrope,system-ui,sans-serif;font-weight:800;font-size:34px;line-height:1}
+.invStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.invStats div{background:var(--card);border-radius:18px;padding:12px 6px;text-align:center}.invStats b{display:block;font-size:20px;font-family:Unbounded,Manrope,system-ui,sans-serif}.invStats small{color:var(--mute);font-weight:700;font-size:12px}
+.invQr{background:var(--card);border-radius:22px;padding:16px;text-align:center;margin-bottom:10px}.invQr img{width:200px;height:200px;border-radius:14px;background:#fff;padding:8px;display:block;margin:0 auto 8px}.invQr small{color:var(--mute);font-weight:700}
+.invLink{width:100%;text-align:left;color:var(--ink);display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--card2);border-radius:16px;padding:13px 14px;margin-bottom:10px;font-weight:700;font-size:14px;word-break:break-all;cursor:pointer}.invLink span{color:var(--acc);flex:none;font-size:13px}
+.bonusbar{background:var(--card2);border:1px solid var(--acc);border-radius:16px;padding:11px 14px;font-weight:700;font-size:14px;margin-top:10px}
 .feat{margin:0 0 16px;padding:0;list-style:none;display:grid;gap:8px;font-weight:700;font-size:14px}
 .feat li::before{content:"✓";color:var(--carb);margin-right:8px;font-weight:800}
 .note{font-size:12px;color:var(--mute);text-align:center;margin:10px 0 0;font-weight:600}
@@ -306,7 +310,8 @@ input,select{font:inherit;font-size:16px;width:100%;min-height:50px;border-radiu
    <button class="li" id="support"><span class="ic">💬</span><span class="sp">Поддержка 24/7</span><span class="v">чат</span></button>
    <button class="li" id="forgetMe"><span class="ic">🗑</span><span class="sp">Удалить мои данные</span></button>
    <button class="li" id="newsCh"><span class="ic">📢</span><span class="sp">Канал новостей Тренер 24</span><span class="v">канал</span></button>
-      <button class="li" id="invite"><span class="ic">🎁</span><span class="sp">Пригласить друга</span><span class="v"></span></button>
+    <button class="li" id="invite"><span class="ic">🎁</span><span class="sp">Пригласить друга<small class="hl">15% от покупок друга — тебе на счёт</small></span><span class="v" id="invBal"></span></button>
+    <button class="li" id="homeScr"><span class="ic">📲</span><span class="sp">Добавить на главный экран<small class="hl">Открывай Тренер 24 одним касанием</small></span>›</button>
    <button class="li" id="redo"><span class="ic">📝</span><span class="sp">Пройти анкету заново</span></button>
   </div>
   <div class="sec">Подписка</div>
@@ -455,12 +460,12 @@ const EXL=[
 ['Подъём на носки сидя','Seated_Calf_Raise','gym','calf','Икры','','Валик на бёдрах у колен, носки на платформе. Поднимайся на носки максимально высоко и задержись. Медленно опускай пятки ниже платформы.'],
 ['Тяга верхнего блока узким хватом','Close-Grip_Front_Lat_Pulldown','gym','vpull','Широчайшие, бицепс','','Хват уже плеч, грудь вперёд. Тяни рукоять к верху груди, локти идут вниз. Медленно отпусти вверх.'],
 ['Махи на нижнем блоке','Cable_Seated_Lateral_Raise','gym','vpush','Средняя дельта','isol','Сядь на скамью между двумя нижними блоками, рукояти скрестно у бёдер. Поднимай руки в стороны до уровня плеч, локти чуть согнуты. Опускай медленно.'],
-['Подъём на носки стоя','','body','calf','Икры','','Встань на край ступеньки или на пол, держись рукой за опору. Поднимись на носки как можно выше, задержись на секунду и медленно опусти пятки.'],
+['Подъём на носки стоя','Standing_Calf_Raises','body','calf','Икры','','Встань на край ступеньки или на пол, держись рукой за опору. Поднимись на носки как можно выше, задержись на секунду и медленно опусти пятки.'],
 ['Выпады назад с гантелями','Dumbbell_Rear_Lunge','db','lunge','Квадрицепс, ягодицы','knee','Гантели в руках. Сделай широкий шаг назад и опустись, пока оба колена не согнутся под 90°. Вернись, отталкиваясь передней ногой. Шаг назад бережнее для колен, чем выпад вперёд.'],
-['Сумо-приседания с гантелью','','db','squat','Квадрицепс, ягодицы, приводящие','knee','Стопы шире плеч, носки развёрнуты наружу. Держи гантель вертикально двумя руками перед собой. Опускайся, разводя колени по линии носков, спина прямая. Вставай через пятки.'],
+['Сумо-приседания с гантелью','Plie_Dumbbell_Squat','db','squat','Квадрицепс, ягодицы, приводящие','knee','Стопы шире плеч, носки развёрнуты наружу. Держи гантель вертикально двумя руками перед собой. Опускайся, разводя колени по линии носков, спина прямая. Вставай через пятки.'],
 ['Тяга двух гантелей в наклоне','Bent_Over_Two-Dumbbell_Row','db','hpull','Спина, бицепс','spine','Наклонись вперёд с прямой спиной, колени чуть согнуты, гантели в опущенных руках. Тяни гантели к поясу, сводя лопатки, локти вдоль корпуса. Медленно опусти.'],
 ['Жим гантелей лёжа на полу','Dumbbell_Floor_Press','db','hpush','Грудь, трицепс','supine','Ляг на пол, колени согнуты, гантели над грудью. Опускай, пока локти мягко не коснутся пола (под 45° к корпусу), пауза — и выжми вверх. Пол ограничивает амплитуду и бережёт плечи.'],
-['Ягодичный мост с гантелью','','db','glute','Ягодицы','supine','Лёжа на спине, колени согнуты, гантель лежит на тазу — придерживай её руками. Поднимай таз до прямой линии от плеч до колен, сожми ягодицы на 1–2 секунды и медленно опустись.'],
+['Ягодичный мост с гантелью','Butt_Lift_Bridge','db','glute','Ягодицы','supine','Лёжа на спине, колени согнуты, гантель лежит на тазу — придерживай её руками. Поднимай таз до прямой линии от плеч до колен, сожми ягодицы на 1–2 секунды и медленно опустись.'],
 ['Гуд-морнинг без веса','','body','hinge','Задняя поверхность бедра, ягодицы, поясница','spine','Стопы на ширине плеч, руки за головой, колени чуть согнуты. Отводи таз назад и наклоняй корпус с прямой спиной почти до параллели с полом. Вернись, сжимая ягодицы.'],
 ['Жим Арнольда','Arnold_Dumbbell_Press','db','vpush','Плечи, трицепс','overhead','Сидя, спина прижата. Начни с гантелями у плеч ладонями к себе. Выжимая вверх, разворачивай ладони вперёд. Опускай с обратным разворотом.'],
 ['Подъём гантелей перед собой','Front_Dumbbell_Raise','db','vpush','Передняя дельта','isol','Стоя, гантели у бёдер, корпус неподвижен. Поднимай прямые руки перед собой до уровня плеч и медленно опускай. Без раскачки.'],
@@ -909,8 +914,14 @@ Object.assign(AN_DEFS,{
  gravitron:{a:{r:'W',x:160,y:34,fa:-92,ua:-92,to:-92,th:96,sh:178,ft:180},b:{r:'W',x:160,y:34,fa:-100,ua:72,to:-97,th:98,sh:178,ft:180},hl:['back','ua'],pr:['hbar','kneepad'],tm:[1.4,1.2,.5,.4],cap:['Колени на платформе, руки прямые','Подтянись — выдох','Подбородок над перекладиной','Медленно опустись — вдох']}
 });
 AN_DEFS.closePulldown=AN_DEFS.pulldown;
+// варианты на основе готовых анимаций: другой инвентарь и подписи
+AN_DEFS.rowDB2={...AN_DEFS.row,pr:['db']};
+AN_DEFS.goodMorningBW={...AN_DEFS.goodMorning,pr:[],cap:['Стоя, руки за головой','Наклон с прямой спиной — вдох','Корпус почти параллельно полу','Вверх, сжимая ягодицы — выдох']};
+AN_DEFS.bridgeDB={...AN_DEFS.bridge,cap:['Лёжа, гантель на тазу','Подними таз — выдох','Наверху сожми ягодицы на 1–2 сек','Медленно опусти — вдох']};
+AN_DEFS.sumoDB={...AN_DEFS.goblet,cap:['Стопы широко, носки наружу, гантель перед собой','Опустись, колени по линии носков — вдох','Бёдра параллельно полу','Вставай через пятки — выдох']};
 // exercise name -> animation id
-const AN_MAP={'Приседания со штангой':'squatBB','Жим ногами':'legPress','Гоблет-присед с гантелью':'goblet','Приседания с гантелями':'squatDB','Приседания с резинкой':'squatBand','Приседания':'squat',
+const AN_MAP={'Подъём на носки стоя':'calf','Выпады назад с гантелями':'lungeDB','Сумо-приседания с гантелью':'sumoDB','Тяга двух гантелей в наклоне':'rowDB2','Жим гантелей лёжа на полу':'benchDB','Ягодичный мост с гантелью':'bridgeDB','Гуд-морнинг без веса':'goodMorningBW','Жим Арнольда':'seatedPress',
+  'Приседания со штангой':'squatBB','Жим ногами':'legPress','Гоблет-присед с гантелью':'goblet','Приседания с гантелями':'squatDB','Приседания с резинкой':'squatBand','Приседания':'squat',
  'Становая тяга':'deadlift','Румынская тяга':'rdl','Румынская тяга с гантелями':'rdlDB','Наклоны с резинкой':'goodMorning','Ягодичный мост со штангой':'bridgeBB','Ягодичный мост':'bridge','Ягодичный мост на одной ноге':'bridge1','Отведение ноги назад':'kickback',
  'Выпады с гантелями':'lungeDB','Выпады':'lunge','Болгарские выпады':'bulgarian','Зашагивания на скамью':'stepUp','Зашагивания с подъёмом колена':'stepUpKnee',
  'Жим лёжа':'bench','Жим в тренажёре':'chestPress','Жим гантелей лёжа':'benchDB','Жим с резинкой':'bandPress','Отжимания':'pushup','Отжимания от опоры':'incline',
@@ -1224,7 +1235,7 @@ const SYNCK=['p','log','wh','done','ws','wl','prd','mp','bm','chk','inv','prem']
 const csCall=(m,...a)=>new Promise(r=>{try{CS[m](...a,(e,v)=>r(e?null:v))}catch(x){r(null)}});
 /* ---------- тариф: на бесплатном фото не распознаём (права всё равно проверяет сервер) ---------- */
 let TIER=null;
-function tierInit(){if(!SRV)return;fetch('/api/me',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})}).then(r=>r.ok?r.json():null).then(o=>{if(!o)return;TIER=o;if(o.paid&&!PREM)PREM={t:Date.now()};render();
+function tierInit(){if(!SRV)return;fetch('/api/me',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})}).then(r=>r.ok?r.json():null).then(o=>{if(!o)return;TIER=o;{const ib=$('#invBal');if(ib)ib.textContent=o.bonus>0?o.bonus+' ₽':''}if(o.paid&&!PREM)PREM={t:Date.now()};render();
  // пробный период закончился — один раз показать, что откроется после оплаты
  if(o.gate){try{if(!localStorage.getItem(KP+'trialEndSeen')){localStorage.setItem(KP+'trialEndSeen','1');setTimeout(()=>premium('trial'),900)}}catch(e){}}}).catch(()=>{})}
 const daysLeft=ms=>Math.max(1,Math.ceil(ms/864e5));
@@ -1561,6 +1572,25 @@ function exSheet(n,mode){const X=EX[n];if(!X)return;
  <div class="why"><b>Зачем это упражнение</b><p>${esc(pe?pe.why:PWHY[X.pt]||'')}</p><b style="display:block;margin-top:10px">Почему этот вариант</b><p>${esc(vwhy(X))}</p>${X.lv?`<p class="exwhy" style="margin-top:8px"><b>Уровень:</b> ${LVN[X.lv]}${X.lv==='adv'&&P.level==='beg'?' — сначала освой базовые варианты':''}</p>`:''}</div>
  ${pe?`<p class="note" style="text-align:left">Сегодня: ${setsOf(pe)} × ${esc(pe.r)}${pe.rest?` · отдых ${pe.rest} с`:''}</p>`:''}${addB}${EXLIB?`<button class="btn alt" id="libBack" style="margin-top:10px">‹ Назад к каталогу</button>`:`<button class="btn" data-close style="margin-top:10px">Понятно</button>`}`);
  $('#sheet').dataset.ex=n;anRun()}
+/* ---------- пригласить друга: QR, ссылка, счётчики, бонусы ---------- */
+async function inviteSheet(){const u=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};
+ const draw=o=>{const link=o.link||('https://t.me/trener24sportlivebot?start=ref'+(u.id||''));
+  openSheet(head('Пригласи друга','Бонусная программа')+`<div class="invHero"><div class="invPct">15%</div><p><b>Получай 15% от каждой покупки друга — навсегда.</b><br>Бонусы падают на счёт и оплачивают твой Premium.</p></div>
+  <div class="invStats"><div><b>${o.invited==null?'…':o.invited}</b><small>приглашено</small></div><div><b>${o.paidFriends==null?'…':o.paidFriends}</b><small>купили Premium</small></div><div><b>${o.earned==null?'…':o.earned+' ₽'}</b><small>заработано</small></div></div>
+  <div class="invQr">${u.id?`<img src="/api/qr?d=${encodeURIComponent(link)}" alt="QR-код ссылки приглашения" width="200" height="200">`:''}<small>Пусть друг наведёт камеру — откроется Тренер 24</small></div>
+  <button class="invLink" id="invCopy">${esc(link.replace('https://',''))}<span>копировать</span></button>
+  <button class="btn" id="invShare">📤 Поделиться ссылкой</button>
+  ${o.balance>0?`<div class="bonusbar" style="margin-top:12px">🎁 На счёте <b>${o.balance} ₽</b> — спишутся при оплате Premium</div><button class="btn alt" id="invPrem" style="margin-top:8px">Оплатить Premium бонусами</button>`:''}
+  <p class="note">Друг получает 3 дня Premium бесплатно. Тебе — 15% с каждой его оплаты, пока он пользуется Тренер 24. 1 бонус = 1 ₽, бонусами можно оплатить подписку целиком или частично.</p>`);
+  $('#sheet').dataset.link=link};
+ draw({});if(!SRV)return;
+ try{const r=await fetch('/api/ref',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})});const o=r.ok?await r.json():null;if(o&&$('#sheet').classList.contains('on')&&$('#sheet').dataset.link)draw(o)}catch(e){}}
+/* ---------- иконка на главном экране телефона (Telegram 8.0+) ---------- */
+function homeScreen(){const can=tg&&tg.addToHomeScreen&&tg.isVersionAtLeast&&tg.isVersionAtLeast('8.0');
+ if(can){try{tg.checkHomeScreenStatus(st=>{if(st==='added')toast('Тренер 24 уже на главном экране ✅');else if(st==='unsupported')homeHelp();else tg.addToHomeScreen()})}catch(e){try{tg.addToHomeScreen()}catch(x){homeHelp()}}return}
+ homeHelp()}
+function homeHelp(){openSheet(head('На главный экран','Иконка Тренер 24 на телефоне')+`<div class="list"><div class="li"><span class="ic">1</span><span class="sp">Обнови Telegram до последней версии<small class="hl">Кнопка работает в Telegram 11 и новее</small></span></div><div class="li"><span class="ic">2</span><span class="sp">Открой Тренер 24 и нажми ⋯ в правом верхнем углу</span></div><div class="li"><span class="ic">3</span><span class="sp">Выбери «Добавить на главный экран»</span></div></div><p class="note">Иконка откроет приложение сразу, без поиска бота в чатах.</p>`)}
+try{tg&&tg.onEvent&&tg.onEvent('homeScreenAdded',()=>toast('Готово! Тренер 24 на главном экране 📲'))}catch(e){}
 function premium(why){let pick='y';const T=TIER||{},paid=T.paid||(!TIER&&PREM),trial=T.trial;
  const ttl=why==='lock'?'Это в Premium':why==='trial'?'Пробный период закончился':'Premium',sub=why==='lock'?'Дневники открываются с подпиской':why==='trial'?'Спасибо, что попробовал все функции':'Моя подписка';
  const st=paid?['Активна','Все функции открыты']:trial?[`Пробный · ${plr(daysLeft(T.trialLeft),'день','дня','дней')}`,'Сейчас открыты все функции Premium']:['Бесплатно','Смотреть программу, рацион и технику · 2 вопроса тренеру и 1 подсчёт еды в день'];
@@ -1570,6 +1600,7 @@ function premium(why){let pick='y';const T=TIER||{},paid=T.paid||(!TIER&&PREM),t
  <button class="plan" data-p="m" aria-pressed="${pick==='m'}"><span class="sp">Месяц</span><span class="price">490 ₽</span></button>
  <button class="plan" data-p="q" aria-pressed="${pick==='q'}"><span class="sp">3 месяца <span class="sale">−19%</span><br><small style="color:var(--mute);font-weight:700">397 ₽ в месяц</small></span><span class="price">1 190 ₽</span></button>
  <button class="plan" data-p="y" aria-pressed="${pick==='y'}"><span class="sp">Год <span class="sale">−41%</span><br><small style="color:var(--mute);font-weight:700">291 ₽ в месяц</small></span><span class="price">3 490 ₽</span></button>
+ ${T.bonus>0?`<div class="bonusbar">🎁 Бонусный счёт: <b>${T.bonus} ₽</b> — спишется автоматически при оплате</div>`:''}
  <button class="btn" id="buy" style="margin-top:8px">${paid?'Продлить Premium':'Оформить Premium'}</button><p class="note">Все функции открываются сразу после оплаты. Подписка не продлевается автоматически.</p>`);
  $('#sheetBody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pick=b.dataset.p;draw()});$('#buy').onclick=()=>{const k={m:'month',q:'3m',y:'year'}[pick],pu=TIER&&TIER.pay&&TIER.pay[k];if(pu){try{tg.openLink(pu)}catch(x){location.href=pu}return}const u='https://t.me/trener24sportlivebot?start=buy_'+k;try{tg.openTelegramLink(u)}catch(x){location.href=u}}};draw()}
 
@@ -1653,7 +1684,12 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.id==='updW')edit('w');
  if(t.id==='redo')onboard(0);
  if(t.id==='premBtn')premium();
- if(t.id==='invite'){const u=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};const link='https://t.me/trener24sportlivebot?start=ref'+(u.id||'');const sh='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('Считаю калории по фото и тренируюсь с ИИ-тренером — попробуй 💪');try{if(tg&&tg.openTelegramLink)tg.openTelegramLink(sh);else window.open(sh)}catch(e){toast('Не получилось открыть')}}
+ if(t.id==='invite')inviteSheet();
+ if(t.id==='invShare'||t.id==='invCopy'){const link=$('#sheet').dataset.link||'';if(!link)return;
+  if(t.id==='invCopy'){try{navigator.clipboard.writeText(link).then(()=>toast('Ссылка скопирована'),()=>toast(link))}catch(e){toast(link)}haptic('light');return}
+  const sh='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('Считаю калории по фото и тренируюсь с ИИ-тренером в Telegram — попробуй, первые 3 дня Premium бесплатно 💪');try{if(tg&&tg.openTelegramLink)tg.openTelegramLink(sh);else window.open(sh)}catch(e){toast('Не получилось открыть')}}
+ if(t.id==='invPrem'){closeSheet();premium()}
+ if(t.id==='homeScr')homeScreen();
   if(t.id==='commPro')community('pro');
  if((t.id==='scanMachine'||t.id==='machAgain')&&!photoGate())$('#mach').click();
  if(t.id==='planWhy')openSheet(head('Почему такая программа','Как мы её составили')+planWhy().map(x=>`<p style="font-weight:600;line-height:1.5">${esc(x)}</p>`).join('')+`<button class="btn" data-close>Понятно</button>`);

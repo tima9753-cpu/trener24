@@ -88,6 +88,8 @@ const upsertUser = db.prepare(`INSERT INTO users (tg_id, first_name, username, l
   VALUES (@id, @first_name, @username, @language_code, @ref, @t, @t)
   ON CONFLICT(tg_id) DO UPDATE SET first_name=excluded.first_name, username=excluded.username, lang=excluded.lang, last_seen=excluded.last_seen`);
 function touch(u) {
+  // приглашение друга: приложение открыто по ссылке с startapp=ref<ID> — запоминаем до первой записи о человеке
+  if (global.T24_REFADD && /^ref\d{3,15}$/.test(u.start || '')) { try { global.T24_REFADD(u.id, u.start.slice(3)); } catch (e) { /* не мешаем входу */ } }
   const ref = /^ref_([a-z0-9_]{2,32})$/i.test(u.start || '') ? u.start.slice(4).toLowerCase() : null;
   upsertUser.run({ id: u.id, first_name: String(u.first_name || '').slice(0, 64), username: String(u.username || '').slice(0, 64), language_code: String(u.language_code || '').slice(0, 8), ref, t: now() });
 }
@@ -165,9 +167,36 @@ EXDB.mount(app);
 // база клиентов для владельца (ADMIN_IDS в .env — Telegram ID через запятую)
 require('./admin').create(db, { token: TOKEN, checkInitData, admins: process.env.ADMIN_IDS }).mount(app);
 // оплата Premium через ЮKassa (YK_SHOP_ID и YK_SECRET в .env); бот берёт ссылки через global.T24_PAY
-const PAY = require('./pay').create(db, { token: TOKEN, admins: [...ADMINS] });
+const tgSend = (m, b) => fetch(`https://api.telegram.org/bot${TOKEN}/${m}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json()).catch(() => ({}));
+// приглашение друзей: 15% от оплат друга на бонусный счёт (server/ref.js)
+const REF = require('./ref').create(db, { tg: tgSend, appUrl: process.env.APP_URL });
+const PAY = require('./pay').create(db, { token: TOKEN, admins: [...ADMINS], ref: REF });
 PAY.mount(app);
-global.T24_PAY = PAY.on ? { link: (user, plan) => PAY.link(user, plan), claim: (c, user) => PAY.claim(c, user), url: (id, plan) => PAY.payUrl(id, plan) } : null;
+global.T24_REFADD = (friend, inviter) => REF.add(friend, inviter);
+{ // бот: /start ref<ID> — тот же учёт, вызывается до первой записи о человеке
+  const prev = global.T24_START;
+  global.T24_START = (id, src) => { const m = String(src || '').match(/^ref(\d{3,15})$/i); if (m) { try { REF.add(id, m[1]); } catch (e) { /* не мешаем */ } } prev(id, src); };
+}
+const BOT_NAME = 'trener24sportlivebot';
+const refLink = id => `https://t.me/${BOT_NAME}?start=ref${id}`;
+// экран «Пригласить друга»: ссылка, сколько пришло и сколько заработано
+app.post('/api/ref', (req, res) => {
+  const u = auth(req, res);
+  if (!u) return;
+  res.json({ link: refLink(u.id), rate: REF.RATE, ...REF.stats(u.id) });
+});
+// QR-код ссылки приглашения (только ссылки на нашего бота)
+const QR = require('qrcode');
+app.get('/api/qr', async (req, res) => {
+  const d = String(req.query.d || '');
+  if (!new RegExp(`^https://t\\.me/${BOT_NAME}\\?start=ref\\d{3,15}$`).test(d)) return res.status(400).end();
+  try {
+    const svg = await QR.toString(d, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#111111', light: '#ffffff' } });
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.type('image/svg+xml').send(svg);
+  } catch (e) { res.status(500).end(); }
+});
+global.T24_PAY = PAY.on ? { link: (user, plan) => PAY.link(user, plan), claim: (c, user) => PAY.claim(c, user), url: (id, plan) => PAY.payUrl(id, plan), balance: id => REF.balance(id) } : null;
 // мини-приложение: кнопка тарифа сразу получает ссылку на оплату
 app.post('/api/pay', async (req, res) => {
   const u = auth(req, res);
@@ -195,7 +224,8 @@ app.post('/api/me', (req, res) => {
   // gate: закрывать дневники; пока оплата не подключена (PAYWALL выключен) — не закрываем
   res.json({ prem, paid, trial: !paid && left > 0, trialLeft: left, gate: PAYWALL && !prem, photo: limOf(u.id, 'photo') > 0, lim: prem ? LIM_PREM : LIM_FREE,
     // готовые подписанные ссылки на оплату: кнопка тарифа в приложении открывает их сразу, без бота
-    pay: PAY.on ? Object.fromEntries(Object.keys(PAY.PLANS).map(k => [k, PAY.payUrl(u.id, k)])) : null });
+    pay: PAY.on ? Object.fromEntries(Object.keys(PAY.PLANS).map(k => [k, PAY.payUrl(u.id, k)])) : null,
+    bonus: REF.balance(u.id) });
 });
 
 // ИИ: проверяем пользователя и лимит здесь, сам запрос — через посредника за рубежом

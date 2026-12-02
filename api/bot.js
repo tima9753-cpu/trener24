@@ -137,7 +137,7 @@ async function onGroup(m) {
   const mentioned = text.toLowerCase().includes('@' + BOT.toLowerCase()) || (m.reply_to_message && m.reply_to_message.from && m.reply_to_message.from.username === BOT);
   if (!mentioned || !text.trim()) return;
   if (kind === 'open') {
-    return tg('sendMessage', { chat_id: chat, ...thread, reply_to_message_id: m.message_id, text: 'Ответы тренера прямо в чате — для участников PRO. Пока задай вопрос мне в личке — там я отвечу 👇', reply_markup: { inline_keyboard: [[botBtn('💬 Спросить тренера', 'ask')]] } });
+    return tg('sendMessage', { chat_id: chat, ...thread, reply_to_message_id: m.message_id, text: 'Задай вопрос мне в личке — там отвечу подробно и с учётом твоей программы 👇', reply_markup: { inline_keyboard: [[botBtn('💬 Спросить тренера', 'ask')]] } });
   }
   await tg('sendChatAction', { chat_id: chat, ...thread, action: 'typing' });
   const q = text.replace(new RegExp('@' + BOT, 'ig'), '').trim().slice(0, 1200);
@@ -273,7 +273,7 @@ async function onPrivate(m, app, host) {
   const rq = m.reply_to_message;
   if (String(m.chat.id) === String(COMMUNITY.support.id) && rq && /id:\d+/.test(rq.text || rq.caption || '')) return onSupportReply(m);
   const sp = txt.match(/^\/start\s+([\w-]{1,40})/); // источник перехода: сайт, блогер, реклама
-  if (sp && global.T24_START && !/^pay_|^paid$/.test(sp[1])) { try { global.T24_START(m.from && m.from.id, sp[1]); } catch (e) { /* не мешаем ответу */ } }
+  if (sp && global.T24_START && !/^pay_|^paid$|^about$/.test(sp[1])) { try { global.T24_START(m.from && m.from.id, sp[1]); } catch (e) { /* не мешаем ответу */ } }
   // заявка на Premium с сайта: /start buy_month | buy_3m | buy_year | site_price
   const PLANS = { buy_month: ['Месяц', '490 ₽'], buy_3m: ['3 месяца', '1 190 ₽ (397 ₽ в месяц)'], buy_year: ['Год', '3 490 ₽ (291 ₽ в месяц, −41%)'] };
   if (sp && (PLANS[sp[1]] || sp[1] === 'site_price')) {
@@ -285,7 +285,7 @@ async function onPrivate(m, app, host) {
     const btns = [[{ text: '⭐ Год — 3 490 ₽', url: bu('year') }], [{ text: '3 месяца — 1 190 ₽', url: bu('3m') }, { text: 'Месяц — 490 ₽', url: bu('month') }], ...rows];
     if (pl && P && uid) {
       const k = sp[1].slice(4);
-      return tg('sendMessage', { chat_id: m.chat.id, text: `⭐ Premium · ${pl[0]} — ${pl[1]}\n\nЧто входит:\n${perks}\n\nОплата картой, СБП или SberPay на защищённой странице ЮKassa. Premium включится автоматически через минуту после оплаты — бот пришлёт сообщение.`, reply_markup: { inline_keyboard: [[{ text: `💳 Оплатить ${pl[1].split(' (')[0]}`, url: bu(k) }], ...btns.slice(0, 2)] } });
+      return tg('sendMessage', { chat_id: m.chat.id, text: `⭐ Premium · ${pl[0]} — ${pl[1]}\n\nЧто входит:\n${perks}\n\nОплата картой, СБП или SberPay на защищённой странице ЮKassa. Premium включится автоматически через минуту после оплаты — бот пришлёт сообщение.${P.balance && P.balance(uid) > 0 ? `\n\n🎁 На бонусном счёте ${P.balance(uid)} ₽ — спишутся автоматически.` : ''}`, reply_markup: { inline_keyboard: [[{ text: `💳 Оплатить ${pl[1].split(' (')[0]}`, url: bu(k) }], ...btns.slice(0, 2)] } });
     }
     if (pl) {
       const who = m.from || {};
@@ -320,13 +320,47 @@ async function onPrivate(m, app, host) {
   if (/^\/(chat|community)/.test(txt)) {
     return tg('sendMessage', { chat_id: m.chat.id, text: comm.length ? 'Канал «Тренер 24»: тренировка дня, челленджи и новости приложения 💪' : 'Канал скоро откроется — следи за новостями!', reply_markup: { inline_keyboard: rows.slice(1) } });
   }
-  return tg('sendMessage', {
-    chat_id: m.chat.id,
-    text: `Привет${name ? ', ' + name : ''}! 👋 Я — Тренер 24, твой ИИ-тренер в кармане.\n\n` +
-      '🏋️ Составлю программу тренировок под твою цель\n🍽 Рассчитаю норму и рацион, посчитаю калории — напиши «гречка 200 г, курица 150 г»\n📸 Калории по фото еды и этикеток\n📊 Слежу за весом, замерами и прогрессом\n💬 Отвечаю на любые вопросы 24/7\n\n' +
-      '🎁 После анкеты — 3 дня Premium бесплатно: все функции открыты.\n\nЖми кнопку ниже — займёт 1 минуту, чтобы рассчитать твой план 👇',
-    reply_markup: { inline_keyboard: rows }
-  });
+  if (/^\/(start about|about)\b/.test(txt)) return tg('sendMessage', ABOUT(m.chat.id));
+  // приветствие: картинка с подписью и кнопками (картинка загружается в Telegram один раз, дальше — по file_id)
+  const caption = `<b>Привет${name ? ', ' + esc(name) : ''}! 👋 Я — Тренер 24, твой ИИ-тренер в кармане.</b>\n\n` +
+    '🏋️ Составлю программу тренировок под твою цель\n🍽 Рассчитаю норму и рацион, посчитаю калории — напиши «гречка 200 г, курица 150 г»\n📸 Калории по фото еды и этикеток\n📊 Слежу за весом, замерами и прогрессом\n💬 Отвечаю на любые вопросы 24/7\n\n' +
+    '🎁 <b>После анкеты — 3 дня Premium бесплатно</b>: все функции открыты.\n\nЖми кнопку ниже — за 1 минуту рассчитаю твой план 👇';
+  const kb = { inline_keyboard: [...rows, [{ text: 'ℹ️ О сервисе', url: `https://t.me/${BOT}?start=about` }]] };
+  const sent = await sendWelcomePhoto(m.chat.id, caption, kb);
+  if (sent) return sent;
+  return tg('sendMessage', { chat_id: m.chat.id, parse_mode: 'HTML', text: caption, reply_markup: kb });
+}
+
+// «О сервисе»: документы и реквизиты (как требуют платёжные системы и 152-ФЗ)
+const SITE = 'https://trener24app.ru';
+const ABOUT = chat => ({
+  chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true,
+  text: 'ℹ️ <b>О сервисе «Тренер 24»</b>\n\nИИ-тренер и дневник питания в Telegram: программа тренировок, калории по фото, рацион и прогресс.\n\n' +
+    '<b>Исполнитель:</b> самозанятый Каримбеков Тимирлан Сапармаматович, ИНН 564802762242 (плательщик НПД)\n' +
+    '<b>Почта:</b> tima9753@mail.ru\n<b>Поддержка:</b> /support — ответ в этом чате\n\nДокументы 👇',
+  reply_markup: { inline_keyboard: [
+    [{ text: '📄 Публичная оферта', url: SITE + '/oferta' }],
+    [{ text: '✅ Согласие на обработку персональных данных', url: SITE + '/privacy#consent' }],
+    [{ text: '🔒 Политика обработки персональных данных', url: SITE + '/privacy' }],
+    [{ text: '💬 Поддержка 24/7', url: `https://t.me/${BOT}?start=support` }]
+  ] }
+});
+
+let WELCOME_FID = null;
+async function sendWelcomePhoto(chat, caption, kb) {
+  const base = { chat_id: chat, caption, parse_mode: 'HTML', reply_markup: kb };
+  try {
+    if (WELCOME_FID) { const r = await tg('sendPhoto', { ...base, photo: WELCOME_FID }); if (r && r.ok) return r; WELCOME_FID = null; }
+    const file = require('path').join(__dirname, '..', 'site', 'img', 'brand', 'welcome.jpg');
+    const fs = require('fs');
+    if (!fs.existsSync(file)) return null;
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(base)) fd.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+    fd.append('photo', new Blob([fs.readFileSync(file)], { type: 'image/jpeg' }), 'welcome.jpg');
+    const r = await (await fetch(`https://api.telegram.org/bot${process.env.BOT_TOKEN}/sendPhoto`, { method: 'POST', body: fd, signal: AbortSignal.timeout(30000) })).json();
+    if (r && r.ok) { const ph = r.result.photo || []; WELCOME_FID = (ph[ph.length - 1] || {}).file_id || null; return r; }
+  } catch (e) { console.error('welcome photo', e.message); }
+  return null;
 }
 
 module.exports = async (req, res) => {
