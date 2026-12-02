@@ -11,6 +11,7 @@
 //   PORT           — порт, по умолчанию 3000
 //   ADMIN_IDS      — Telegram ID владельцев через запятую: им в профиле видна «База клиентов»
 //   NOTIFY_BM      — 0, чтобы выключить разовое напоминание о замерах
+//   PAYWALL        — 1, чтобы после пробных 3 дней закрыть дневники для бесплатных (включать вместе с оплатой)
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -97,24 +98,37 @@ function auth(req, res) {
 }
 
 /* ---------- лимиты на ИИ: хранятся в базе, сутки по Оренбургу ---------- */
-// Бесплатно: распознавания по фото нет (еда, тренажёр, этикетка), чат с тренером и еда текстом — есть.
-// Premium и владельцы (ADMIN_IDS) — большие лимиты. barcodeImg = штрихкод/этикетка по фото, barcode = штрихкод цифрами.
-const LIM_FREE = { photo: 0, machine: 0, barcodeImg: 0, text: 10, chat: 10, program: 1, meal: 1, barcode: 5 };
+// Бесплатно (решение владельца 02.12.2026): 2 вопроса тренеру и 1 подсчёт еды текстом в день, без фото и ИИ-рационов/программ.
+// Первые 3 дня после регистрации и Premium (любой срок) — все функции и большие лимиты.
+// barcodeImg = штрихкод/этикетка по фото, barcode = штрихкод цифрами.
+const LIM_FREE = { photo: 0, machine: 0, barcodeImg: 0, text: 1, chat: 2, program: 0, meal: 0, barcode: 0 };
 const LIM_PREM = { photo: 30, machine: 20, barcodeImg: 40, text: 60, chat: 150, program: 8, meal: 8, barcode: 40 };
 const PHOTO_T = new Set(['photo', 'machine', 'barcodeImg']);
 const LIM = LIM_PREM; // какие типы вообще считаются
+const TRIAL_MS = 3 * 864e5;
+const PAYWALL = process.env.PAYWALL === '1'; // закрывать дневники в приложении (включить вместе с оплатой)
 const ADMINS = new Set(String(process.env.ADMIN_IDS || '').split(/[,\s]+/).filter(Boolean));
 const subOf = db.prepare('SELECT paid_until FROM subs WHERE tg_id=?');
-const isPrem = id => ADMINS.has(String(id)) || (() => { const s = subOf.get(id); return !!(s && s.paid_until > Date.now()); })();
+const userAt = db.prepare('SELECT created_at FROM users WHERE tg_id=?');
+const isPaid = id => ADMINS.has(String(id)) || (() => { const s = subOf.get(id); return !!(s && s.paid_until > Date.now()); })();
+// пробный срок — с первого появления: в приложении (users) или в боте (first_seen для тех, кто пишет только боту)
+db.exec('CREATE TABLE IF NOT EXISTS first_seen (tg_id INTEGER PRIMARY KEY, t INTEGER NOT NULL)');
+const seenGet = db.prepare('SELECT t FROM first_seen WHERE tg_id=?'), seenPut = db.prepare('INSERT OR IGNORE INTO first_seen (tg_id, t) VALUES (?, ?)');
+const startOf = id => { const u = userAt.get(id); if (u) return u.created_at; const s = seenGet.get(id); if (s) return s.t; seenPut.run(id, Date.now()); return Date.now(); };
+const trialLeft = id => Math.max(0, startOf(id) + TRIAL_MS - Date.now());
+const isPrem = id => isPaid(id) || trialLeft(id) > 0;
 const limOf = (id, type) => (isPrem(id) ? LIM_PREM : LIM_FREE)[type];
 const LIM_WORD = { photo: 'фото еды', machine: 'фото тренажёра', barcodeImg: 'фото этикеток', text: 'запросов по еде', chat: 'вопросов тренеру', program: 'программ от ИИ', meal: 'рационов от ИИ', barcode: 'штрихкодов' };
-const PHOTO_FREE_MSG = 'Распознавание по фото — в Premium. Бесплатно можно описать блюдо словами («гречка 200 г, курица 150 г») или ввести штрихкод цифрами — посчитаю, а ИИ-тренеру можно задавать вопросы.';
+const PHOTO_FREE_MSG = 'Распознавание по фото — в Premium. Бесплатно можно 1 раз в день описать блюдо словами («гречка 200 г, курица 150 г») и задать 2 вопроса тренеру. Все функции открываются сразу после оплаты любой подписки.';
 function limitMsg(id, type) {
   const n = limOf(id, type);
   if (isPrem(id)) return `Лимит на сегодня исчерпан (${n} ${LIM_WORD[type] || 'запросов'}) — продолжим завтра.`;
   if (PHOTO_T.has(type)) return PHOTO_FREE_MSG;
-  return `Бесплатно — ${n} ${LIM_WORD[type] || 'запросов'} в день, на сегодня лимит исчерпан. Продолжим завтра` +
-    (type === 'photo' ? ', а пока можно описать блюдо словами' : '') + '. Безлимит будет в Premium.';
+  if (!n) return 'Эта функция — в Premium. Все функции открываются сразу после оплаты любой подписки.';
+  const F = { chat: ['вопрос тренеру', 'вопроса тренеру', 'вопросов тренеру'], text: ['подсчёт еды', 'подсчёта еды', 'подсчётов еды'] }[type] || ['запрос', 'запроса', 'запросов'];
+  const w = n % 10 === 1 && n % 100 !== 11 ? F[0] : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? F[1] : F[2];
+  return `Бесплатно — ${n} ${w} в день, на сегодня лимит исчерпан. Продолжим завтра. ` +
+    'Без ограничений — в Premium: все функции открываются сразу после оплаты.';
 }
 const AI_TYPES = new Set(['photo', 'machine', 'text', 'chat', 'program', 'meal', 'barcode']); // что приложение может просить у ИИ
 const getUse = db.prepare('SELECT n FROM usage WHERE tg_id=? AND type=? AND day=?');
@@ -163,8 +177,9 @@ app.use(express.static(SITE, { extensions: ['html'], maxAge: '1h' }));
 app.post('/api/me', (req, res) => {
   const u = auth(req, res);
   if (!u) return;
-  const prem = isPrem(u.id);
-  res.json({ prem, photo: limOf(u.id, 'photo') > 0, lim: prem ? LIM_PREM : LIM_FREE });
+  const paid = isPaid(u.id), left = paid ? 0 : trialLeft(u.id), prem = paid || left > 0;
+  // gate: закрывать дневники; пока оплата не подключена (PAYWALL выключен) — не закрываем
+  res.json({ prem, paid, trial: !paid && left > 0, trialLeft: left, gate: PAYWALL && !prem, photo: limOf(u.id, 'photo') > 0, lim: prem ? LIM_PREM : LIM_FREE });
 });
 
 // ИИ: проверяем пользователя и лимит здесь, сам запрос — через посредника за рубежом

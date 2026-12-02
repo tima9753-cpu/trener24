@@ -15,7 +15,7 @@ const COMMUNITY = {
   pro: { id: process.env.PRO_ID || '-1006045569304', link: process.env.PRO_LINK || 'https://t.me/+nwI91ban-4E1YWEy', thread: +process.env.PRO_THREAD || 0 }
 };
 // Пока нет оплаты: true — в PRO-чат пускаем всех по заявке (тестовый период).
-const PRO_OPEN = process.env.PRO_OPEN !== '0';
+const PRO_OPEN = process.env.PRO_OPEN === '1'; // PRO-чат — будущий тариф с онлайн-тренером; пока закрыт
 const BOT = process.env.BOT_USERNAME || 'trener24sportlivebot';
 
 async function tg(method, body) {
@@ -155,7 +155,7 @@ async function toSupport(m) {
   let r;
   if (m.text) r = await tg('sendMessage', { chat_id: sid, parse_mode: 'HTML', text: `${head}\n\n${esc(m.text).slice(0, 3500)}${note}` });
   else r = await tg('copyMessage', { chat_id: sid, from_chat_id: m.chat.id, message_id: m.message_id, parse_mode: 'HTML', caption: `${head}${m.caption ? '\n\n' + esc(m.caption).slice(0, 800) : ''}${note}` });
-  return tg('sendMessage', { chat_id: m.chat.id, text: r && r.ok ? '✅ Передал в поддержку. Ответ придёт сюда, обычно в течение дня. Можешь дописать подробности или прислать скриншот.' : 'Не получилось отправить в поддержку — попробуй через пару минут 🙏' });
+  return tg('sendMessage', { chat_id: m.chat.id, text: r && r.ok ? '✅ Передал в поддержку. Ответ придёт сюда — отвечаем как можно быстрее. Можешь дописать подробности или прислать скриншот ответом на это же сообщение.' : 'Не получилось отправить в поддержку — попробуй через пару минут 🙏' });
 }
 async function onSupportReply(m) {
   const rt = m.reply_to_message;
@@ -176,7 +176,7 @@ async function onJoinRequest(j) {
     return tg('sendMessage', { chat_id: j.user_chat_id, text: '✅ Ты в Тренер 24 PRO! Сейчас доступ бесплатный — это тестовый период. Загляни в чат и напиши свою цель 🎯' });
   }
   // TODO: после подключения оплаты — одобрять, только если подписка активна (проверка по базе).
-  return tg('sendMessage', { chat_id: j.user_chat_id, text: '🔒 Тренер 24 PRO — закрытый чат для подписчиков. Оформи подписку в приложении, и заявка одобрится автоматически.', reply_markup: { inline_keyboard: [[botBtn('Открыть Тренер 24', 'pro')]] } });
+  return tg('sendMessage', { chat_id: j.user_chat_id, text: '⭐ Тренер 24 PRO — чат с онлайн-тренером. Скоро откроется как отдельный тариф — сообщим в канале новостей. А пока все функции приложения доступны в Premium.', reply_markup: { inline_keyboard: [[botBtn('Открыть Тренер 24', 'pro')]] } });
 }
 
 /* ---------- бот сам считает калории в чате: фото еды, текст, штрихкод ---------- */
@@ -266,23 +266,26 @@ async function onPrivate(m, app, host) {
   const rows = [[{ text: '🔥 Открыть Тренер 24', web_app: { url: app } }]];
   const comm = [];
   if (COMMUNITY.news.link) comm.push({ text: '📢 Канал новостей', url: COMMUNITY.news.link });
-  if (COMMUNITY.pro.link) comm.push({ text: '⭐ PRO-чат', url: COMMUNITY.pro.link });
-  if (comm.length) rows.push(comm);
+  comm.push({ text: '💬 Поддержка 24/7', url: `https://t.me/${BOT}?start=support` }); // PRO-чат скрыт до тарифа с онлайн-тренером
+  rows.push(comm);
   const txt = m.text || '';
+  // поддержка в личке владельца: ответ реплаем на пересланное сообщение уходит клиенту
+  const rq = m.reply_to_message;
+  if (String(m.chat.id) === String(COMMUNITY.support.id) && rq && /id:\d+/.test(rq.text || rq.caption || '')) return onSupportReply(m);
   const sp = txt.match(/^\/start\s+([\w-]{1,40})/); // источник перехода: сайт, блогер, реклама
   if (sp && global.T24_START) { try { global.T24_START(m.from && m.from.id, sp[1]); } catch (e) { /* не мешаем ответу */ } }
   // заявка на Premium с сайта: /start buy_month | buy_3m | buy_year | site_price
   const PLANS = { buy_month: ['Месяц', '490 ₽'], buy_3m: ['3 месяца', '1 190 ₽ (397 ₽ в месяц)'], buy_year: ['Год', '3 490 ₽ (291 ₽ в месяц, −41%)'] };
   if (sp && (PLANS[sp[1]] || sp[1] === 'site_price')) {
     const pl = PLANS[sp[1]];
-    const perks = '📸 калории по фото еды и этикеток\n🤖 ИИ-тренер без ограничений\n🍽 рацион на неделю от ИИ\n🏋️ тренажёр по фото\n📏 программа под твои замеры';
+    const perks = '📒 дневник тренировок: подходы, веса, рекорды\n🍽 дневник питания и воды\n📸 калории по фото еды и этикеток\n🤖 ИИ-тренер без ограничений\n🥗 рацион и программа от ИИ\n🏋️ тренажёр по фото\n📏 программа под твои замеры\n\nВсе функции открываются сразу после оплаты, на любом сроке.';
     const btns = [[{ text: '⭐ Год — 3 490 ₽', url: `https://t.me/${BOT}?start=buy_year` }], [{ text: '3 месяца — 1 190 ₽', url: `https://t.me/${BOT}?start=buy_3m` }, { text: 'Месяц — 490 ₽', url: `https://t.me/${BOT}?start=buy_month` }], ...rows];
     if (pl) {
       const who = m.from || {};
       for (const a of String(process.env.ADMIN_IDS || '').split(/[,\s]+/).filter(Boolean)) {
         tg('sendMessage', { chat_id: a, text: `🔥 Заявка на Premium · ${pl[0]} (${pl[1]})\nот ${who.first_name || ''}${who.username ? ' @' + who.username : ''} · ID ${who.id}` }).catch(() => {});
       }
-      return tg('sendMessage', { chat_id: m.chat.id, text: `⭐ Premium · ${pl[0]} — ${pl[1]}\n\nЧто входит:\n${perks}\n\nЗаявка принята ✅ Оплата прямо в боте откроется в ближайшие дни — мы пришлём ссылку на оплату первым тебе. А пока жми «Открыть»: программа и дневник уже работают бесплатно.`, reply_markup: { inline_keyboard: rows } });
+      return tg('sendMessage', { chat_id: m.chat.id, text: `⭐ Premium · ${pl[0]} — ${pl[1]}\n\nЧто входит:\n${perks}\n\nЗаявка принята ✅ Оплата прямо в боте откроется в ближайшие дни — мы пришлём ссылку на оплату первым тебе. А пока жми «Открыть»: первые 3 дня после анкеты все функции открыты бесплатно.`, reply_markup: { inline_keyboard: rows } });
     }
     return tg('sendMessage', { chat_id: m.chat.id, text: `Тарифы Premium:\n\n⭐ Год — 3 490 ₽ (291 ₽ в месяц, выгоднее всего)\n• 3 месяца — 1 190 ₽ (397 ₽ в месяц)\n• Месяц — 490 ₽\n\nВ любой тариф входит:\n${perks}\n\nВыбери срок 👇`, reply_markup: { inline_keyboard: btns } });
   }
@@ -293,13 +296,13 @@ async function onPrivate(m, app, host) {
   if (SUP_ON() && rt && rt.from && rt.from.username === BOT && /^💬 Поддержка Тренер 24/.test(rt.text || '')) return toSupport(m);
   if (m.photo || (txt && !txt.startsWith('/'))) return onFood(m, host, rows);
   if (/^\/(chat|community)/.test(txt)) {
-    return tg('sendMessage', { chat_id: m.chat.id, text: comm.length ? 'Канал «Тренер 24»: тренировка дня, челленджи и новости приложения 💪' : 'Сообщество скоро откроется — следи за новостями!', reply_markup: { inline_keyboard: rows.slice(1).length ? rows.slice(1) : rows } });
+    return tg('sendMessage', { chat_id: m.chat.id, text: comm.length ? 'Канал «Тренер 24»: тренировка дня, челленджи и новости приложения 💪' : 'Канал скоро откроется — следи за новостями!', reply_markup: { inline_keyboard: rows.slice(1) } });
   }
   return tg('sendMessage', {
     chat_id: m.chat.id,
     text: `Привет${name ? ', ' + name : ''}! 👋 Я — Тренер 24, твой ИИ-тренер в кармане.\n\n` +
-      '🏋️ Составлю программу тренировок под твою цель\n🍽 Посчитаю калории и БЖУ — напиши прямо здесь «гречка 200 г, курица 150 г»\n📸 По фото еды и этикеток — в Premium\n📊 Слежу за весом, замерами и прогрессом\n💬 Отвечаю на любые вопросы 24/7\n\n' +
-      'Жми кнопку ниже — займёт 1 минуту, чтобы рассчитать твой план 👇',
+      '🏋️ Составлю программу тренировок под твою цель\n🍽 Рассчитаю норму и рацион, посчитаю калории — напиши «гречка 200 г, курица 150 г»\n📸 Калории по фото еды и этикеток\n📊 Слежу за весом, замерами и прогрессом\n💬 Отвечаю на любые вопросы 24/7\n\n' +
+      '🎁 После анкеты — 3 дня Premium бесплатно: все функции открыты.\n\nЖми кнопку ниже — займёт 1 минуту, чтобы рассчитать твой план 👇',
     reply_markup: { inline_keyboard: rows }
   });
 }
@@ -322,7 +325,7 @@ module.exports = async (req, res) => {
     if (q.setup === '1') {
       const hook = await tg('setWebhook', { url: `https://${host}/api/bot`, secret_token: secretOf(token), allowed_updates: ['message', 'chat_join_request'] });
       const menu = await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Открыть', web_app: { url: app } } });
-      await tg('setMyCommands', { commands: [{ command: 'start', description: 'Открыть Тренер 24' }, { command: 'support', description: 'Написать в поддержку' }, { command: 'chat', description: 'Канал и PRO-чат' }] });
+      await tg('setMyCommands', { commands: [{ command: 'start', description: 'Открыть Тренер 24' }, { command: 'support', description: 'Написать в поддержку' }, { command: 'chat', description: 'Канал новостей' }] });
       return res.json({ webhook: hook.ok, menu: menu.ok, app, info: hook.description });
     }
     return res.json({ ok: true });

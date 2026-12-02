@@ -26,7 +26,7 @@ h1{font-size:30px;line-height:1.05;margin:6px 0 16px;text-wrap:balance}
 h2{font-size:18px;margin:0;font-weight:800}
 .top{display:flex;align-items:center;gap:10px;padding:4px 0 8px}
 .logo{display:flex;align-items:center;gap:8px;white-space:nowrap;font-family:Unbounded,Manrope,system-ui,sans-serif;font-weight:800;font-size:15px}
-.logo i{width:30px;height:30px;border-radius:10px;background:var(--grad);display:grid;place-content:center;box-shadow:var(--glow)}
+.logo i{width:30px;height:30px;border-radius:10px;background:var(--grad);display:grid;place-content:center;box-shadow:var(--glow)}.logo .mk{height:21px;width:auto;filter:drop-shadow(0 3px 8px rgba(255,90,44,.45))}
 .sp{flex:1}
 .coachBtn{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:0 14px 0 6px;min-height:40px;font-weight:700;font-size:14px}
 .coachBtn b{width:28px;height:28px;border-radius:50%;background:var(--grad);display:grid;place-content:center;font-size:13px}
@@ -240,7 +240,7 @@ input,select{font:inherit;font-size:16px;width:100%;min-height:50px;border-radiu
 
 <main class="app">
  <header class="top">
-  <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></svg></i>Тренер 24</div>
+  <div class="logo"><img class="mk" src="/img/brand/logo-mark-96.png" alt="" width="44" height="23">Тренер 24</div>
   <span class="sp"></span>
   <span class="clock"><b id="clock"></b><small id="tz"></small></span>
   <button class="coachBtn" id="openCoach"><b>AI</b>Тренер</button>
@@ -303,11 +303,10 @@ input,select{font:inherit;font-size:16px;width:100%;min-height:50px;border-radiu
   <div id="admBox" hidden><div class="sec">Владелец</div><div class="list"><button class="li" id="admOpen"><span class="ic">👥</span><span class="sp">База клиентов</span><span class="v" id="admCnt"></span></button></div></div>
   <div class="sec">Другое</div>
   <div class="list" style="overflow:visible;position:relative">
-   <button class="li" id="support"><span class="ic">💬</span><span class="sp">Поддержка</span><span class="v">чат</span></button>
+   <button class="li" id="support"><span class="ic">💬</span><span class="sp">Поддержка 24/7</span><span class="v">чат</span></button>
    <button class="li" id="forgetMe"><span class="ic">🗑</span><span class="sp">Удалить мои данные</span></button>
    <button class="li" id="newsCh"><span class="ic">📢</span><span class="sp">Канал новостей Тренер 24</span><span class="v">канал</span></button>
-   <button class="li" id="commPro"><span class="ic">⭐</span><span class="sp">PRO-чат с тренером</span><span class="v">PRO</span></button>
-   <button class="li" id="invite"><span class="ic">🎁</span><span class="sp">Пригласить друга</span><span class="v"></span></button>
+      <button class="li" id="invite"><span class="ic">🎁</span><span class="sp">Пригласить друга</span><span class="v"></span></button>
    <button class="li" id="redo"><span class="ic">📝</span><span class="sp">Пройти анкету заново</span></button>
   </div>
   <div class="sec">Подписка</div>
@@ -1002,7 +1001,7 @@ function render(){
   $('#goalList').innerHTML=[['🎯','Цель',G[P.goal],'goal'],['⚖️','Целевой вес',P.goalW+' кг','goalW'],['🔥','Дневная норма',fmt(N.k)+' ккал','norm']].map(row).join('');
   $('#trainList').innerHTML=[['📈','Уровень',LV[P.level],'level'],['📅','Тренировок в неделю',String(P.days),'days'],['🏋️','Где тренируюсь',P.place==='gym'?'В зале':'Дома','place'],...(P.place==='home'?[['🧰','Инвентарь',P.equip.length?P.equip.map(e=>EQN[e]).join(', '):'свой вес','equip']]:[]),['❤️','Здоровье',P.flags.length?P.flags.length+' огранич.':'без ограничений','health'],['⏰','Напоминание',P.remind||'выкл.','remind'],...(P.custom?[['🤖','Программа от ИИ','вернуть обычную','custom']]:[])].map(row).join('');
   $('#dataList').innerHTML=[['Рост',P.h+' см','h'],['Возраст',P.age+' лет','age'],['Пол',P.sex==='m'?'Мужской':'Женский','sex'],['Активность',A[P.act],'act'],['Не ем',P.noeat?P.noeat.slice(0,22)+(P.noeat.length>22?'…':''):'всё ем','noeat']].map(r=>`<button class="li" data-edit="${r[2]}"><span class="sp">${r[0]}</span><span class="v">${r[1]}</span></button>`).join('');
-  $('#premBtn').querySelector('b').textContent=PREM?'Premium активен':'Оформи Premium'}
+  $('#premBtn').querySelector('b').textContent=(TIER&&TIER.paid)||(!TIER&&PREM)?'Premium активен':TIER&&TIER.trial?`Пробный Premium · ${plr(daysLeft(TIER.trialLeft),'день','дня','дней')}`:'Оформи Premium'}
  save('p',P);save('log',LOG);save('wh',WH);save('done',DONE);save('ws',WS);
 }
 let wRO=null;
@@ -1225,7 +1224,16 @@ const SYNCK=['p','log','wh','done','ws','wl','prd','mp','bm','chk','inv','prem']
 const csCall=(m,...a)=>new Promise(r=>{try{CS[m](...a,(e,v)=>r(e?null:v))}catch(x){r(null)}});
 /* ---------- тариф: на бесплатном фото не распознаём (права всё равно проверяет сервер) ---------- */
 let TIER=null;
-function tierInit(){if(!SRV)return;fetch('/api/me',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})}).then(r=>r.ok?r.json():null).then(o=>{if(o)TIER=o}).catch(()=>{})}
+function tierInit(){if(!SRV)return;fetch('/api/me',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})}).then(r=>r.ok?r.json():null).then(o=>{if(!o)return;TIER=o;if(o.paid&&!PREM)PREM={t:Date.now()};render();
+ // пробный период закончился — один раз показать, что откроется после оплаты
+ if(o.gate){try{if(!localStorage.getItem(KP+'trialEndSeen')){localStorage.setItem(KP+'trialEndSeen','1');setTimeout(()=>premium('trial'),900)}}catch(e){}}}).catch(()=>{})}
+const daysLeft=ms=>Math.max(1,Math.ceil(ms/864e5));
+// бесплатно после пробных дней: смотреть программу, рацион и технику можно, вести дневники — в Premium
+function gate(){if(!TIER||!TIER.gate)return false;premium('lock');haptic();return true}
+const GATED_D=['sd','sadd','srm','set','eat','wq','fav','del','px','addx','rep','rmx','mvx','pp','pqc','pr'],GATED_ID=['startW','finish','lockW','ownW','addR','plateGo','opGo','ownP','opScan','opCodeGo','wsGo','scanMachine','machAgain'];
+document.addEventListener('click',e=>{if(!TIER||!TIER.gate)return;const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(GATED_D.some(k=>d[k]!==undefined)||GATED_ID.includes(t.id)||(d.act&&['cam','gal','fav','prod','scan'].includes(d.act))||d.q==='📸 Тренажёр по фото'){e.preventDefault();e.stopPropagation();gate()}},true);
+document.addEventListener('focusin',e=>{if(TIER&&TIER.gate&&e.target.closest('#workout .srow input, #workout input')){e.target.blur();gate()}},true);
 function photoGate(){if(!TIER||TIER.photo)return false;
  openSheet(head('Фото — в Premium','Бесплатный тариф')+`<div class="freebox">${icon('i-star')}<h2>Калории по фото</h2><p>Распознавание еды, этикеток и тренажёров по фото доступно в Premium</p></div>
  <p style="font-weight:600;line-height:1.5">Бесплатно можно описать блюдо словами — посчитаю калории и БЖУ, или ввести штрихкод цифрами. ИИ-тренеру можно задавать вопросы.</p>
@@ -1553,13 +1561,17 @@ function exSheet(n,mode){const X=EX[n];if(!X)return;
  <div class="why"><b>Зачем это упражнение</b><p>${esc(pe?pe.why:PWHY[X.pt]||'')}</p><b style="display:block;margin-top:10px">Почему этот вариант</b><p>${esc(vwhy(X))}</p>${X.lv?`<p class="exwhy" style="margin-top:8px"><b>Уровень:</b> ${LVN[X.lv]}${X.lv==='adv'&&P.level==='beg'?' — сначала освой базовые варианты':''}</p>`:''}</div>
  ${pe?`<p class="note" style="text-align:left">Сегодня: ${setsOf(pe)} × ${esc(pe.r)}${pe.rest?` · отдых ${pe.rest} с`:''}</p>`:''}${addB}${EXLIB?`<button class="btn alt" id="libBack" style="margin-top:10px">‹ Назад к каталогу</button>`:`<button class="btn" data-close style="margin-top:10px">Понятно</button>`}`);
  $('#sheet').dataset.ex=n;anRun()}
-function premium(){let pick='y';const draw=()=>{openSheet(head('Premium','Моя подписка')+`<div class="freebox">${icon('i-star')}<h2>${PREM?'Активна':'Бесплатно'}</h2><p>${PREM?'Все функции открыты':'Программа, дневник, еда текстом и 10 вопросов тренеру в день'}</p></div>
- <ul class="feat"><li>Калории по фото еды и этикеток</li><li>ИИ-тренер в чате 24/7</li><li>Персональная программа и прогрессия весов</li><li>План питания с меню на неделю</li><li>Тренажёр по фото: как делать и анимация</li></ul>
+function premium(why){let pick='y';const T=TIER||{},paid=T.paid||(!TIER&&PREM),trial=T.trial;
+ const ttl=why==='lock'?'Это в Premium':why==='trial'?'Пробный период закончился':'Premium',sub=why==='lock'?'Дневники открываются с подпиской':why==='trial'?'Спасибо, что попробовал все функции':'Моя подписка';
+ const st=paid?['Активна','Все функции открыты']:trial?[`Пробный · ${plr(daysLeft(T.trialLeft),'день','дня','дней')}`,'Сейчас открыты все функции Premium']:['Бесплатно','Смотреть программу, рацион и технику · 2 вопроса тренеру и 1 подсчёт еды в день'];
+ const draw=()=>{openSheet(head(ttl,sub)+`<div class="freebox">${icon('i-star')}<h2>${st[0]}</h2><p>${st[1]}</p></div>
+ ${paid?'':`<div class="grp">${trial?'Останется после оплаты':'Откроется сразу после оплаты'} · любой срок</div>`}
+ <ul class="feat"><li>Дневник тренировок: подходы, веса, рекорды</li><li>Дневник питания, вода и отметки «съел»</li><li>Калории по фото еды и этикеток</li><li>ИИ-тренер без ограничений</li><li>Подсчёт еды текстом без лимита</li><li>Рацион и программа от ИИ</li><li>Тренажёр по фото</li><li>Программа под твои замеры</li></ul>
  <button class="plan" data-p="m" aria-pressed="${pick==='m'}"><span class="sp">Месяц</span><span class="price">490 ₽</span></button>
  <button class="plan" data-p="q" aria-pressed="${pick==='q'}"><span class="sp">3 месяца <span class="sale">−19%</span><br><small style="color:var(--mute);font-weight:700">397 ₽ в месяц</small></span><span class="price">1 190 ₽</span></button>
  <button class="plan" data-p="y" aria-pressed="${pick==='y'}"><span class="sp">Год <span class="sale">−41%</span><br><small style="color:var(--mute);font-weight:700">291 ₽ в месяц</small></span><span class="price">3 490 ₽</span></button>
- <button class="btn" id="buy" style="margin-top:8px">Оформить Premium</button><p class="note">Оплата картой или по СБП появится в ближайшее время</p>`);
- $('#sheetBody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pick=b.dataset.p;draw()});$('#buy').onclick=()=>toast('Оплата скоро появится — сообщим в боте')};draw()}
+ <button class="btn" id="buy" style="margin-top:8px">${paid?'Продлить Premium':'Оформить Premium'}</button><p class="note">Все функции открываются сразу после оплаты. Подписка не продлевается автоматически.</p>`);
+ $('#sheetBody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pick=b.dataset.p;draw()});$('#buy').onclick=()=>{const u='https://t.me/trener24sportlivebot?start=buy_'+({m:'month',q:'3m',y:'year'}[pick]);try{tg.openTelegramLink(u)}catch(x){location.href=u}}};draw()}
 
 /* ---------- global clicks ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
@@ -1621,7 +1633,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.id==='gSub'){try{tg.openTelegramLink(NEWS_LINK)}catch(x){location.href=NEWS_LINK}}
   if(t.id==='gChk')subGate(true,true);
   if(d.yt){const u='https://www.youtube.com/results?search_query='+encodeURIComponent(d.yt);try{tg.openLink(u)}catch(x){window.open(u,'_blank')}}
-  if(t.id==='support')openSheet(head('Поддержка','Мы на связи')+`<div class="list"><button class="li" id="supW"><span class="ic">✉️</span><span class="sp">Написать в поддержку<small class="hl">Живой человек · ответ придёт в чат с ботом</small></span>›</button><button class="li" id="supAI"><span class="ic">🤖</span><span class="sp">Спросить ИИ-тренера<small class="hl">Тренировки и питание · ответ сразу</small></span>›</button><button class="li" id="netChk"><span class="ic">📶</span><span class="sp">Проверить связь<small class="hl">Если не работают фото или рацион</small></span>›</button></div>`);
+  if(t.id==='support')openSheet(head('Поддержка 24/7','Мы на связи')+`<div class="list"><button class="li" id="supW"><span class="ic">✉️</span><span class="sp">Написать в поддержку<small class="hl">Живой человек · ответ придёт в чат с ботом</small></span>›</button><button class="li" id="supAI"><span class="ic">🤖</span><span class="sp">Спросить ИИ-тренера<small class="hl">Тренировки и питание · ответ сразу</small></span>›</button><button class="li" id="netChk"><span class="ic">📶</span><span class="sp">Проверить связь<small class="hl">Если не работают фото или рацион</small></span>›</button></div>`);
   if(t.id==='supW'){const u='https://t.me/trener24sportlivebot?start=support';try{tg.openTelegramLink(u)}catch(x){location.href=u}}
   if(t.id==='supAI'){closeSheet();coach()}
   if(t.id==='mealAlt'){P.mealSeed=(+P.mealSeed||0)+1;MP=null;save('mp',null);save('p',P);mealSheet(mDay);render();haptic()}

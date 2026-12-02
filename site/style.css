@@ -21,6 +21,7 @@ h3{font-size:19px;letter-spacing:-.01em;line-height:1.25}
 .logo{display:flex;align-items:center;gap:10px;font-family:Unbounded,sans-serif;font-weight:800;font-size:18px;text-decoration:none}
 .logo i{width:34px;height:34px;border-radius:11px;background:var(--grad);display:grid;place-items:center}
 .logo i svg{width:20px;height:20px;color:#fff}
+.logo .mk{height:24px;width:auto}
 .top nav{display:flex;gap:22px;margin-left:auto;font-weight:700;font-size:15px;color:var(--mute)}
 .top nav a{text-decoration:none}.top nav a:hover{color:var(--ink)}
 .top .btn{min-height:44px;padding:0 18px;font-size:15px;border-radius:14px}

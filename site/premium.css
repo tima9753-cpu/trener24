@@ -19,6 +19,7 @@ html{scrollbar-color:#3a3542 var(--bg)}
 .top{background:rgba(13,12,16,.55);backdrop-filter:saturate(1.5) blur(18px);-webkit-backdrop-filter:saturate(1.5) blur(18px);border-bottom:1px solid transparent;transition:border-color .3s,background .3s}
 .top.sc{border-color:rgba(255,255,255,.07);background:rgba(13,12,16,.78)}
 .logo,.top .btn{white-space:nowrap}
+.logo .mk{height:24px;width:auto;filter:drop-shadow(0 4px 10px rgba(255,90,44,.45))}
 .top nav a{position:relative}
 .top nav a:after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;border-radius:2px;background:var(--grad);transform:scaleX(0);transition:transform .25s}
 .top nav a:hover:after{transform:scaleX(1)}
@@ -134,6 +135,15 @@ html{scrollbar-color:#3a3542 var(--bg)}
 .price.hot .tag{box-shadow:0 8px 20px -6px rgba(255,80,50,.8)}
 .price .v{background:linear-gradient(180deg,#fff,#cfc8d8);-webkit-background-clip:text;background-clip:text;color:transparent}
 .price.hot .v{background:var(--grad);-webkit-background-clip:text;background-clip:text}
+.unlock{margin-top:30px;padding:22px 24px;border-radius:24px;background:linear-gradient(135deg,rgba(255,107,44,.12),rgba(124,92,255,.08));border:1px solid rgba(255,138,61,.3);box-shadow:0 30px 70px -40px rgba(255,80,50,.6)}
+.unlock .uh{display:flex;gap:14px;align-items:center}
+.unlock .uh span{font-size:30px;animation:chip 3s ease-in-out infinite}
+.unlock .uh b{display:block;font-family:Unbounded,sans-serif;font-size:18px}
+.unlock .uh small{color:var(--mute);font-weight:700}
+.unlock ul{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.unlock li{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px}
+@media(max-width:900px){.unlock ul{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.unlock ul{grid-template-columns:1fr}}
 .guar{display:flex;gap:14px;align-items:center;margin-top:30px;padding:16px 20px;border-radius:18px;background:var(--card);border:1px solid rgba(63,224,166,.25);color:var(--mute);font-weight:700;max-width:760px}
 .guar span{font-size:30px}.guar b{color:var(--ink)}
 
