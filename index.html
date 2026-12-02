@@ -1571,7 +1571,7 @@ function premium(why){let pick='y';const T=TIER||{},paid=T.paid||(!TIER&&PREM),t
  <button class="plan" data-p="q" aria-pressed="${pick==='q'}"><span class="sp">3 месяца <span class="sale">−19%</span><br><small style="color:var(--mute);font-weight:700">397 ₽ в месяц</small></span><span class="price">1 190 ₽</span></button>
  <button class="plan" data-p="y" aria-pressed="${pick==='y'}"><span class="sp">Год <span class="sale">−41%</span><br><small style="color:var(--mute);font-weight:700">291 ₽ в месяц</small></span><span class="price">3 490 ₽</span></button>
  <button class="btn" id="buy" style="margin-top:8px">${paid?'Продлить Premium':'Оформить Premium'}</button><p class="note">Все функции открываются сразу после оплаты. Подписка не продлевается автоматически.</p>`);
- $('#sheetBody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pick=b.dataset.p;draw()});$('#buy').onclick=()=>{const u='https://t.me/trener24sportlivebot?start=buy_'+({m:'month',q:'3m',y:'year'}[pick]);try{tg.openTelegramLink(u)}catch(x){location.href=u}}};draw()}
+ $('#sheetBody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pick=b.dataset.p;draw()});$('#buy').onclick=()=>{const k={m:'month',q:'3m',y:'year'}[pick],pu=TIER&&TIER.pay&&TIER.pay[k];if(pu){try{tg.openLink(pu)}catch(x){location.href=pu}return}const u='https://t.me/trener24sportlivebot?start=buy_'+k;try{tg.openTelegramLink(u)}catch(x){location.href=u}}};draw()}
 
 /* ---------- global clicks ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;

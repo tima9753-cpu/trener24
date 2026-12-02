@@ -167,7 +167,15 @@ require('./admin').create(db, { token: TOKEN, checkInitData, admins: process.env
 // оплата Premium через ЮKassa (YK_SHOP_ID и YK_SECRET в .env); бот берёт ссылки через global.T24_PAY
 const PAY = require('./pay').create(db, { token: TOKEN, admins: [...ADMINS] });
 PAY.mount(app);
-global.T24_PAY = PAY.on ? { link: (user, plan) => PAY.link(user, plan) } : null;
+global.T24_PAY = PAY.on ? { link: (user, plan) => PAY.link(user, plan), claim: (c, user) => PAY.claim(c, user), url: (id, plan) => PAY.payUrl(id, plan) } : null;
+// мини-приложение: кнопка тарифа сразу получает ссылку на оплату
+app.post('/api/pay', async (req, res) => {
+  const u = auth(req, res);
+  if (!u) return;
+  const plan = String((req.body || {}).plan || '');
+  if (!PAY.on || !PAY.PLANS[plan]) return res.json({ url: null });
+  try { res.json({ url: await PAY.link(u, plan) }); } catch (e) { console.error('pay app', e.message); res.json({ url: null }); }
+});
 
 // мини-приложение
 app.get(['/app', '/app/'], (req, res) => {
@@ -185,7 +193,9 @@ app.post('/api/me', (req, res) => {
   if (!u) return;
   const paid = isPaid(u.id), left = paid ? 0 : trialLeft(u.id), prem = paid || left > 0;
   // gate: закрывать дневники; пока оплата не подключена (PAYWALL выключен) — не закрываем
-  res.json({ prem, paid, trial: !paid && left > 0, trialLeft: left, gate: PAYWALL && !prem, photo: limOf(u.id, 'photo') > 0, lim: prem ? LIM_PREM : LIM_FREE });
+  res.json({ prem, paid, trial: !paid && left > 0, trialLeft: left, gate: PAYWALL && !prem, photo: limOf(u.id, 'photo') > 0, lim: prem ? LIM_PREM : LIM_FREE,
+    // готовые подписанные ссылки на оплату: кнопка тарифа в приложении открывает их сразу, без бота
+    pay: PAY.on ? Object.fromEntries(Object.keys(PAY.PLANS).map(k => [k, PAY.payUrl(u.id, k)])) : null });
 });
 
 // ИИ: проверяем пользователя и лимит здесь, сам запрос — через посредника за рубежом

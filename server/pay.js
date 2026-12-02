@@ -45,39 +45,71 @@ function create(db, { token, admins, botName }) {
 
   const dateRu = t => new Date(t + 5 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('.');
 
-  // ссылка на оплату; одна и та же в течение 50 минут, чтобы повторные нажатия не плодили платежи
+  // платёж с сайта создаётся без Telegram ID: после оплаты человек возвращается в бота по ?start=pay_<claim>
+  try { db.exec('ALTER TABLE payments ADD COLUMN claim TEXT'); } catch (e) { /* уже есть */ }
+  const byClaim = db.prepare('SELECT * FROM payments WHERE claim=?');
+  const bindPay = db.prepare('UPDATE payments SET tg_id=? WHERE id=? AND tg_id IS NULL');
+  const setClaim = db.prepare('UPDATE payments SET claim=? WHERE id=?');
+
+  // ссылка на оплату; для человека из Telegram — одна и та же 50 минут, чтобы повторные нажатия не плодили платежи
   async function link(user, planKey) {
     const p = PLANS[planKey];
     if (!on || !p) return null;
-    const r = recent.get(user.id, planKey);
-    if (r && Date.now() - r.created_at < 50 * 60e3) {
-      const row = getPay.get(r.id);
-      if (row && row.ref) return row.ref;
+    const uid = user && user.id ? +user.id : null;
+    if (uid) {
+      const r = recent.get(uid, planKey);
+      if (r && Date.now() - r.created_at < 50 * 60e3) {
+        const row = getPay.get(r.id);
+        if (row && row.ref) return row.ref;
+      }
     }
+    const claim = uid ? null : crypto.randomBytes(12).toString('hex');
     const pay = await yk('POST', '/payments', {
       amount: { value: p.rub.toFixed(2), currency: 'RUB' },
       capture: true,
-      confirmation: { type: 'redirect', return_url: `https://t.me/${BOT}?start=paid` },
-      description: `Тренер 24 Premium — ${p.title} (Telegram ID ${user.id})`.slice(0, 128),
-      metadata: { tg_id: String(user.id), plan: planKey }
+      confirmation: { type: 'redirect', return_url: `https://t.me/${BOT}?start=${uid ? 'paid' : 'pay_' + claim}` },
+      description: `Тренер 24 Premium — ${p.title}${uid ? ` (Telegram ID ${uid})` : ' (сайт)'}`.slice(0, 128),
+      metadata: uid ? { tg_id: String(uid), plan: planKey } : { plan: planKey, src: 'site' }
     }, crypto.randomUUID());
     const url = pay.confirmation && pay.confirmation.confirmation_url;
-    putPay.run(pay.id, user.id, p.rub, planKey, 'pending', url || null, Date.now());
-    userIns.run(user.id, String(user.first_name || '').slice(0, 64), String(user.username || '').slice(0, 64), Date.now(), Date.now());
+    putPay.run(pay.id, uid, p.rub, planKey, 'pending', url || null, Date.now());
+    if (claim) setClaim.run(claim, pay.id);
+    if (uid) userIns.run(uid, String(user.first_name || '').slice(0, 64), String(user.username || '').slice(0, 64), Date.now(), Date.now());
     return url;
+  }
+
+  // человек вернулся в бота после оплаты с сайта: привязываем платёж к его Telegram и выдаём Premium
+  async function claim(code, user) {
+    if (!on || !/^[a-f0-9]{24}$/.test(String(code || ''))) return null;
+    const row = byClaim.get(code);
+    if (!row) return null;
+    if (row.tg_id && row.tg_id !== +user.id) return 'other';
+    if (!row.tg_id) {
+      userIns.run(+user.id, String(user.first_name || '').slice(0, 64), String(user.username || '').slice(0, 64), Date.now(), Date.now());
+      bindPay.run(+user.id, row.id);
+    }
+    return check(row.id);
   }
 
   // проверить платёж по API и, если оплачен, выдать Premium (повторный вызов ничего не удвоит)
   async function check(id) {
     if (!on || !/^[\w-]{10,64}$/.test(String(id || ''))) return null;
     const row = getPay.get(id);
-    if (!row || row.status === 'succeeded') return row && row.status;
-    const pay = await yk('GET', '/payments/' + id);
-    const st = pay.status;
-    if (st === 'canceled') { setStatus.run('canceled', id); return st; }
-    if (st !== 'succeeded' || !pay.paid) return st;
+    if (!row || ['succeeded', 'canceled', 'mismatch'].includes(row.status)) return row && row.status;
+    if (row.status === 'pending') {
+      const pay = await yk('GET', '/payments/' + id);
+      const st = pay.status;
+      if (st === 'canceled') { setStatus.run('canceled', id); return st; }
+      if (st !== 'succeeded' || !pay.paid) return st;
+      if (!PLANS[row.plan] || Math.round(parseFloat(pay.amount.value)) !== row.amount) { setStatus.run('mismatch', id); return 'mismatch'; }
+      if (!row.tg_id) { // оплачено с сайта, человек ещё не вернулся в бота
+        setStatus.run('paid_free', id);
+        for (const a of admins) tg('sendMessage', { chat_id: a, text: `💰 Оплата ${row.amount} ₽ с сайта · Premium ${PLANS[row.plan].title}\nЖдём, когда покупатель вернётся в бота (платёж ${id})` });
+        return 'paid_free';
+      }
+    }
+    if (!row.tg_id) return row.status; // paid_free без привязки
     const p = PLANS[row.plan];
-    if (!p || Math.round(parseFloat(pay.amount.value)) !== row.amount) { setStatus.run('mismatch', id); return 'mismatch'; }
     let until = 0;
     db.transaction(() => {
       const cur = getPay.get(id);
@@ -95,7 +127,7 @@ function create(db, { token, admins, botName }) {
       });
       for (const a of admins) tg('sendMessage', { chat_id: a, text: `💰 Оплата ${p.rub} ₽ · Premium ${p.title}\nID ${row.tg_id} · до ${dateRu(until)}` });
     }
-    return 'succeeded';
+    return until ? 'granted' : 'succeeded'; // granted — Premium выдан этим вызовом (сообщение уже ушло)
   }
 
   function mount(app) {
@@ -105,7 +137,30 @@ function create(db, { token, admins, botName }) {
       try { await check(id); } catch (e) { console.error('pay notify', e.message); }
       res.json({ ok: true });
     });
+    // прямой переход на оплату: /pay/month | /pay/3m | /pay/year
+    //   с сайта — без параметров; из бота — ?u=<Telegram ID>&s=<подпись>, чтобы Premium сразу ушёл этому человеку
+    const hits = new Map();
+    app.get('/pay/:plan', async (req, res) => {
+      const plan = req.params.plan;
+      if (!PLANS[plan]) return res.redirect(302, '/#price');
+      if (!on) return res.redirect(302, `https://t.me/${BOT}?start=buy_${plan}`);
+      const u = String(req.query.u || ''), s = String(req.query.s || '');
+      const user = /^\d{3,15}$/.test(u) && s === sign(u) ? { id: +u } : null;
+      if (!user) { // защита от накрутки пустых платежей с сайта: 15 в час с одного адреса
+        const k = req.ip, h = (hits.get(k) || []).filter(t => Date.now() - t < 3600e3);
+        if (h.length >= 15) return res.redirect(302, `https://t.me/${BOT}?start=buy_${plan}`);
+        h.push(Date.now()); hits.set(k, h);
+        if (hits.size > 5000) hits.clear();
+      }
+      try {
+        const url = await link(user, plan);
+        if (url) return res.redirect(303, url);
+      } catch (e) { console.error('pay page', e.message); }
+      res.redirect(302, `https://t.me/${BOT}?start=buy_${plan}`);
+    });
   }
+  const sign = u => crypto.createHmac('sha256', token).update('t24-pay:' + u).digest('hex').slice(0, 20);
+  const payUrl = (uid, plan) => `https://trener24app.ru/pay/${plan}?u=${uid}&s=${sign(String(uid))}`;
 
   // страховка на случай потерянного уведомления
   async function sweep() {
@@ -113,7 +168,7 @@ function create(db, { token, admins, botName }) {
     for (const r of pending.all(Date.now() - 864e5)) { try { await check(r.id); } catch (e) { console.error('pay sweep', e.message); } }
   }
 
-  return { on, PLANS, link, check, mount, sweep };
+  return { on, PLANS, link, check, claim, mount, sweep, payUrl };
 }
 
 module.exports = { create, PLANS };
