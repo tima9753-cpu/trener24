@@ -230,7 +230,7 @@ module.exports = async (req, res) => {
       if (typeof b.image !== 'string' || !b.image.startsWith('data:image/') || b.image.length > 3e6)
         return res.status(400).json({ error: 'Нет фото' });
       const db = Array.isArray(b.db) ? b.db.slice(0, 600).map(x => String(x).slice(0, 60)) : null;
-      const vm = viaSrv && VISION_MODELS.has(b.vmodel) ? b.vmodel : (process.env.PHOTO_MODEL || VISION);
+      const vm = viaSrv && VISION_MODELS.has(b.vmodel) ? b.vmodel : (process.env.PHOTO_MODEL || 'gpt-4.1'); // 03.12.2026: gpt-4.1 точнее gpt-4o на фото еды (сырники, порции) и дешевле
       const out = await openai([
         { role: 'system', content: FOOD_PROMPT + (db ? DB_RULE + db.join('; ') + '.' : '') }, // справочник в системном сообщении — одинаковый, OpenAI кэширует его
         { role: 'user', content: [{ type: 'text', text: 'Что на фото и сколько это калорий?' + (b.hint ? ' Уточнение от человека: ' + String(b.hint).slice(0, 200) : '') }, { type: 'image_url', image_url: { url: b.image, detail: 'high' } }] }
