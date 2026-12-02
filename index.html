@@ -1573,7 +1573,7 @@ function exSheet(n,mode){const X=EX[n];if(!X)return;
  ${pe?`<p class="note" style="text-align:left">Сегодня: ${setsOf(pe)} × ${esc(pe.r)}${pe.rest?` · отдых ${pe.rest} с`:''}</p>`:''}${addB}${EXLIB?`<button class="btn alt" id="libBack" style="margin-top:10px">‹ Назад к каталогу</button>`:`<button class="btn" data-close style="margin-top:10px">Понятно</button>`}`);
  $('#sheet').dataset.ex=n;anRun()}
 /* ---------- пригласить друга: QR, ссылка, счётчики, бонусы ---------- */
-async function inviteSheet(){const u=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};
+function inviteSheet(){const u=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};
  const draw=o=>{const link=o.link||('https://t.me/trener24sportlivebot?start=ref'+(u.id||''));
   openSheet(head('Пригласи друга','Бонусная программа')+`<div class="invHero"><div class="invPct">15%</div><p><b>Получай 15% от каждой покупки друга — навсегда.</b><br>Бонусы падают на счёт и оплачивают твой Premium.</p></div>
   <div class="invStats"><div><b>${o.invited==null?'…':o.invited}</b><small>приглашено</small></div><div><b>${o.paidFriends==null?'…':o.paidFriends}</b><small>купили Premium</small></div><div><b>${o.earned==null?'…':o.earned+' ₽'}</b><small>заработано</small></div></div>
@@ -1584,7 +1584,7 @@ async function inviteSheet(){const u=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.u
   <p class="note">Друг получает 3 дня Premium бесплатно. Тебе — 15% с каждой его оплаты, пока он пользуется Тренер 24. 1 бонус = 1 ₽, бонусами можно оплатить подписку целиком или частично.</p>`);
   $('#sheet').dataset.link=link};
  draw({});if(!SRV)return;
- try{const r=await fetch('/api/ref',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})});const o=r.ok?await r.json():null;if(o&&$('#sheet').classList.contains('on')&&$('#sheet').dataset.link)draw(o)}catch(e){}}
+ fetch('/api/ref',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})}).then(r=>r.ok?r.json():null).then(o=>{if(o&&$('#sheet').classList.contains('on')&&$('#sheet').dataset.link)draw(o)}).catch(()=>{})}
 /* ---------- иконка на главном экране телефона (Telegram 8.0+) ---------- */
 function homeScreen(){const can=tg&&tg.addToHomeScreen&&tg.isVersionAtLeast&&tg.isVersionAtLeast('8.0');
  if(can){try{tg.checkHomeScreenStatus(st=>{if(st==='added')toast('Тренер 24 уже на главном экране ✅');else if(st==='unsupported')homeHelp();else tg.addToHomeScreen()})}catch(e){try{tg.addToHomeScreen()}catch(x){homeHelp()}}return}
