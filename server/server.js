@@ -248,6 +248,12 @@ app.post('/api/ai', async (req, res) => {
   try {
     const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 58000);
     const { initData, ...anon } = b; // за границу уходит запрос без имени и Telegram ID
+    // и без сведений о здоровье (152-ФЗ, специальная категория) — даже если старая версия приложения их прислала
+    if (anon.profile && typeof anon.profile === 'object') {
+      const { flags, flagsText, health, pdAgree, ...pr } = anon.profile;
+      anon.profile = pr;
+    }
+    if (typeof anon.context === 'string') anon.context = anon.context.split(/(?<=\.)\s+/).filter(l => !/^Самочувствие/i.test(l)).join(' ');
     const r = await fetch(AI_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-t24-proxy': PROXY_SIG }, body: JSON.stringify(anon), signal: ctrl.signal });
     clearTimeout(timer);
     const text = await r.text();
