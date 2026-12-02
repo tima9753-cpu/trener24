@@ -7,7 +7,13 @@ echo "Вставьте Key Secret (API-ключ Cloud.ru Foundation Models) и �
 read -rs KEY; echo
 KEY=$(echo "$KEY" | tr -d '[:space:]')
 [ -n "$KEY" ] || { echo "Пустой ключ."; exit 1; }
-CODE=$(curl -s -o /tmp/cr_models.json -w '%{http_code}' https://foundation-models.api.cloud.ru/v1/models -H "Authorization: Bearer $KEY")
+# список моделей открыт без ключа, поэтому проверяем ключ крошечным запросом к самой дешёвой модели
+curl -s -o /tmp/cr_models.json https://foundation-models.api.cloud.ru/v1/models
+CODE=$(curl -s -o /tmp/cr_test.json -w '%{http_code}' https://foundation-models.api.cloud.ru/v1/chat/completions \
+  -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+  --data '{"model":"ai-sage/GigaChat3-10B-A1.8B","max_tokens":1,"messages":[{"role":"user","content":"ok"}]}')
+[ "$CODE" = 200 ] || { echo "Ответ Cloud.ru: $(head -c 300 /tmp/cr_test.json)"; }
+rm -f /tmp/cr_test.json
 if [ "$CODE" = 200 ]; then
   touch "$ENV"; chmod 600 "$ENV"
   sed -i '/^CLOUDRU_KEY=/d' "$ENV"
