@@ -340,7 +340,7 @@ const ABOUT = chat => ({
     '<b>Почта:</b> tima9753@mail.ru\n<b>Поддержка:</b> /support — ответ в этом чате\n\nДокументы 👇',
   reply_markup: { inline_keyboard: [
     [{ text: '📄 Публичная оферта', url: SITE + '/oferta' }],
-    [{ text: '✅ Согласие на обработку персональных данных', url: SITE + '/privacy#consent' }],
+    [{ text: '✅ Согласие на обработку персональных данных', url: SITE + '/consent' }],
     [{ text: '🔒 Политика обработки персональных данных', url: SITE + '/privacy' }],
     [{ text: '💬 Поддержка 24/7', url: `https://t.me/${BOT}?start=support` }]
   ] }
