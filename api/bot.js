@@ -280,6 +280,12 @@ async function onPrivate(m, app, host) {
     const pl = PLANS[sp[1]];
     const perks = '📒 дневник тренировок: подходы, веса, рекорды\n🍽 дневник питания и воды\n📸 калории по фото еды и этикеток\n🤖 ИИ-тренер без ограничений\n🥗 рацион и программа от ИИ\n🏋️ тренажёр по фото\n📏 программа под твои замеры\n\nВсе функции открываются сразу после оплаты, на любом сроке.';
     const btns = [[{ text: '⭐ Год — 3 490 ₽', url: `https://t.me/${BOT}?start=buy_year` }], [{ text: '3 месяца — 1 190 ₽', url: `https://t.me/${BOT}?start=buy_3m` }, { text: 'Месяц — 490 ₽', url: `https://t.me/${BOT}?start=buy_month` }], ...rows];
+    if (pl && global.T24_PAY) { // оплата подключена: сразу ссылка ЮKassa
+      let url = null;
+      try { url = await global.T24_PAY.link(m.from || {}, sp[1].slice(4)); } catch (e) { console.error('pay link', e.message); }
+      if (url) return tg('sendMessage', { chat_id: m.chat.id, text: `⭐ Premium · ${pl[0]} — ${pl[1]}\n\nЧто входит:\n${perks}\n\nОплата картой, СБП или SberPay на защищённой странице ЮKassa. Premium включится автоматически через минуту после оплаты — бот пришлёт сообщение.`, reply_markup: { inline_keyboard: [[{ text: `💳 Оплатить ${pl[1].split(' (')[0]}`, url }], ...btns.slice(0, 2)] } });
+      return tg('sendMessage', { chat_id: m.chat.id, text: 'Не получилось открыть оплату — попробуй ещё раз через минуту или напиши в поддержку 🙏', reply_markup: { inline_keyboard: [[{ text: 'Попробовать снова', url: `https://t.me/${BOT}?start=${sp[1]}` }], [{ text: '💬 Поддержка 24/7', url: `https://t.me/${BOT}?start=support` }]] } });
+    }
     if (pl) {
       const who = m.from || {};
       for (const a of String(process.env.ADMIN_IDS || '').split(/[,\s]+/).filter(Boolean)) {
@@ -288,6 +294,10 @@ async function onPrivate(m, app, host) {
       return tg('sendMessage', { chat_id: m.chat.id, text: `⭐ Premium · ${pl[0]} — ${pl[1]}\n\nЧто входит:\n${perks}\n\nЗаявка принята ✅ Оплата прямо в боте откроется в ближайшие дни — мы пришлём ссылку на оплату первым тебе. А пока жми «Открыть»: первые 3 дня после анкеты все функции открыты бесплатно.`, reply_markup: { inline_keyboard: rows } });
     }
     return tg('sendMessage', { chat_id: m.chat.id, text: `Тарифы Premium:\n\n⭐ Год — 3 490 ₽ (291 ₽ в месяц, выгоднее всего)\n• 3 месяца — 1 190 ₽ (397 ₽ в месяц)\n• Месяц — 490 ₽\n\nВ любой тариф входит:\n${perks}\n\nВыбери срок 👇`, reply_markup: { inline_keyboard: btns } });
+  }
+  if (/^\/start paid$/.test(txt)) { // возврат со страницы оплаты
+    const ok = global.T24_LIMIT && global.T24_LIMIT.paid && global.T24_LIMIT.paid(m.from && m.from.id);
+    return tg('sendMessage', { chat_id: m.chat.id, text: ok ? '✅ Premium активен — все функции открыты. Жми «Открыть» 💪' : '⏳ Проверяем оплату — обычно это до минуты. Как только ЮKassa подтвердит платёж, бот пришлёт сообщение и Premium включится сам.', reply_markup: { inline_keyboard: rows } });
   }
   if (/^\/(start support|support)/.test(txt)) {
     return tg('sendMessage', { chat_id: m.chat.id, text: '💬 Поддержка Тренер 24\n\nНапиши свой вопрос ответом на это сообщение — можно с фото или скриншотом. Я передам его команде, ответ придёт сюда же.', reply_markup: { force_reply: true, input_field_placeholder: 'Опиши, что случилось' } });

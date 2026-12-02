@@ -11,6 +11,7 @@
 //   PORT           — порт, по умолчанию 3000
 //   ADMIN_IDS      — Telegram ID владельцев через запятую: им в профиле видна «База клиентов»
 //   NOTIFY_BM      — 0, чтобы выключить разовое напоминание о замерах
+//   YK_SHOP_ID, YK_SECRET — магазин и секретный ключ ЮKassa (server/pay.js); без них оплата выключена
 //   PAYWALL        — 1, чтобы после пробных 3 дней закрыть дневники для бесплатных (включать вместе с оплатой)
 const path = require('path');
 const fs = require('fs');
@@ -148,7 +149,8 @@ global.T24_LIMIT = {
   over: (id, type) => overLimit(id, type),
   use: (id, type) => { if (LIM[type]) incUse.run(id, type, today()); },
   msg: (id, type) => limitMsg(id, type),
-  prem: id => isPrem(id)
+  prem: id => isPrem(id),
+  paid: id => isPaid(id)
 };
 
 /* ---------- приложение ---------- */
@@ -162,6 +164,10 @@ const EXDB = require('./exdb').create(db, { AI_PROXY, PROXY_SIG: TOKEN ? PROXY_S
 EXDB.mount(app);
 // база клиентов для владельца (ADMIN_IDS в .env — Telegram ID через запятую)
 require('./admin').create(db, { token: TOKEN, checkInitData, admins: process.env.ADMIN_IDS }).mount(app);
+// оплата Premium через ЮKassa (YK_SHOP_ID и YK_SECRET в .env); бот берёт ссылки через global.T24_PAY
+const PAY = require('./pay').create(db, { token: TOKEN, admins: [...ADMINS] });
+PAY.mount(app);
+global.T24_PAY = PAY.on ? { link: (user, plan) => PAY.link(user, plan) } : null;
 
 // мини-приложение
 app.get(['/app', '/app/'], (req, res) => {
@@ -286,6 +292,7 @@ if (require.main === module) {
   app.listen(PORT, '127.0.0.1', () => console.log('Тренер 24 слушает порт', PORT));
   setTimeout(() => EXDB.worker().catch(e => console.error('exdb', e.message)), 5000);
   setInterval(() => EXDB.worker().catch(e => console.error('exdb', e.message)), 3600e3).unref();
-  if (process.env.NOTIFY_BM !== '0') setInterval(() => NOTIFY.run().catch(e => console.error('notify', e.message)), 15 * 60e3).unref();
+  if (PAY.on) setInterval(() => PAY.sweep().catch(e => console.error('pay', e.message)), 3 * 60e3).unref();
+  if (process.env.NOTIFY_BM !== '0')setInterval(() => NOTIFY.run().catch(e => console.error('notify', e.message)), 15 * 60e3).unref();
 }
-module.exports = { app, db, checkInitData, EXDB, NOTIFY };
+module.exports = { app, db, checkInitData, EXDB, NOTIFY, PAY };
