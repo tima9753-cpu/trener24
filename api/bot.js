@@ -1,7 +1,7 @@
 // Тренер 24 — Telegram-бот (webhook) + сообщество.
 // Переменные окружения: BOT_TOKEN, OPENAI_API_KEY; необязательно CRON_SECRET, BOT_USERNAME.
 // Один раз открыть https://<адрес>/api/bot?setup=1 — подключит webhook, кнопку меню и команды.
-// Ежедневные посты в группы запускает cron Vercel: /api/bot?cron=1 (см. vercel.json).
+// Ежедневные посты в группы с 03.12.2026 запускает наш сервер (server.js, 08:00 по Оренбургу) с CRON_SECRET; cron Vercel убран.
 const crypto = require('crypto');
 const secretOf = t => crypto.createHash('sha256').update('t24' + t).digest('hex').slice(0, 40);
 
@@ -39,7 +39,7 @@ async function ai(system, user, maxTokens, json) {
       return j.out == null ? null : json ? JSON.parse(j.out) : j.out;
     } catch (e) { return null; }
   }
-  if (!process.env.OPENAI_API_KEY) return null;
+  if (!process.env.OPENAI_API_KEY || process.env.FOREIGN_AI !== '1') return null; // зарубежный ИИ выключен с 03.12.2026
   try {
     const r = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',

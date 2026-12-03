@@ -1,5 +1,5 @@
 // Тренер 24 — ИИ: распознавание еды по фото/тексту и чат с тренером.
-// Переменные окружения: OPENAI_API_KEY, BOT_TOKEN, (необязательно) OPENAI_MODEL
+// Переменные окружения: CLOUDRU_KEY, BOT_TOKEN; OpenAI (OPENAI_API_KEY) — только при FOREIGN_AI=1
 const crypto = require('crypto');
 
 function checkInitData(initData, token) {
@@ -16,16 +16,44 @@ function checkInitData(initData, token) {
   try { return JSON.parse(p.get('user') || '{}'); } catch (e) { return {}; }
 }
 
-// С 03.12.2026 на российском сервере (есть CLOUDRU_KEY) запросы идут в Cloud.ru — данные остаются в России:
-// с картинкой (фото еды, тренажёра, этикетки) — Kimi K2.6, остальное (чат, еда текстом, программы, рационы, бот) — GigaChat-4 (быстрый, <1 с).
-// У обеих выключен режим «размышлений» (у GigaChat — reasoning:false): он съедает выходные токены, а у GigaChat ещё и обрезает ответ до пустого. Если Cloud.ru не ответил, сервер повторяет запрос через Vercel → OpenAI.
+// С 03.12.2026 ИИ только российский — Cloud.ru (CLOUDRU_KEY), данные не уходят за границу (решение владельца):
+// с картинкой (фото еды, тренажёра, этикетки) — Kimi K2.6 (дёшево, ~0,5 ₽), а когда она медленная (днём бывает 25–30 с) — Qwen3.5-397B (4–7 с, ~1,7 ₽);
+// остальное (чат, еда текстом, программы, рационы, бот) — GigaChat-4 (<2 с), запасная — DeepSeek V4.1 Flash.
+// У всех выключен режим «размышлений» (у GigaChat — reasoning:false): он съедает выходные токены, а у GigaChat ещё и обрезает ответ до пустого.
+// OpenAI выключен; вернуть можно только явно: FOREIGN_AI=1 (и только после уведомления РКН о трансграничной передаче).
 const RU = !!process.env.CLOUDRU_KEY;
+const FOREIGN_AI = process.env.FOREIGN_AI === '1';
 const RU_VISION = process.env.CLOUDRU_VISION_MODEL || 'moonshotai/Kimi-K2.6';
+const RU_VISION_FAST = process.env.CLOUDRU_VISION_FAST || 'Qwen/Qwen3.5-397B-A17B';
 const RU_TEXT = process.env.CLOUDRU_TEXT_MODEL || 'GigaChat/GigaChat-4-37B-A3';
+const RU_TEXT_SPARE = process.env.CLOUDRU_TEXT_SPARE || 'deepseek-ai/DeepSeek-V4.1-Flash-1017';
 const hasImage = messages => messages.some(m => Array.isArray(m.content) && m.content.some(p => p && p.type === 'image_url'));
+// Kimi на фото: если ответ шёл дольше 15 с или не пришёл — 15 минут шлём фото в Qwen, потом пробуем Kimi снова
+let kimiSlowUntil = 0;
+const AI_LOG = global.T24_AI_LOG || (global.T24_AI_LOG = []); // последние 200 запросов: модель, время, успех — для админки
 async function cloudru(messages, json, maxTokens, temp) {
-  const model = hasImage(messages) ? RU_VISION : RU_TEXT;
-  const ac = new AbortController(), t = setTimeout(() => ac.abort(), model === RU_VISION ? 30000 : 25000); // днём Kimi на фото — 20–28 с; дольше — уходим на запасной OpenAI
+  const img = hasImage(messages);
+  const chain = img ? (Date.now() < kimiSlowUntil ? [[RU_VISION_FAST, 25000], [RU_VISION, 25000]] : [[RU_VISION, 20000], [RU_VISION_FAST, 25000]])
+    : [[RU_TEXT, 15000 + (maxTokens || 600) * 10], [RU_TEXT_SPARE, 20000 + (maxTokens || 600) * 10]];
+  let err;
+  for (const [model, ms] of chain) {
+    const t0 = Date.now();
+    try {
+      const out = await cloudruOne(model, ms, messages, json, maxTokens, temp);
+      if (model === RU_VISION && Date.now() - t0 > 15000) kimiSlowUntil = Date.now() + 15 * 60e3;
+      AI_LOG.push({ at: t0, model, ms: Date.now() - t0, ok: 1, img }); if (AI_LOG.length > 200) AI_LOG.shift();
+      return out;
+    } catch (e) {
+      err = e;
+      if (model === RU_VISION) kimiSlowUntil = Date.now() + 15 * 60e3;
+      AI_LOG.push({ at: t0, model, ms: Date.now() - t0, ok: 0, img, err: String(e && e.message || e).slice(0, 120) }); if (AI_LOG.length > 200) AI_LOG.shift();
+      console.error('Cloud.ru', model, 'не ответила:', String(e && e.message || e).slice(0, 160));
+    }
+  }
+  throw err;
+}
+async function cloudruOne(model, ms, messages, json, maxTokens, temp) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
   const req = () => fetch('https://foundation-models.api.cloud.ru/v1/chat/completions', {
     method: 'POST', signal: ac.signal,
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.CLOUDRU_KEY },
@@ -39,13 +67,14 @@ async function cloudru(messages, json, maxTokens, temp) {
     const j = await r.json();
     if (!r.ok) throw new Error((j.error && j.error.message) || 'Cloud.ru error ' + r.status);
     let out = String(((j.choices || [])[0] || {}).message && j.choices[0].message.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-    if (json) { const a = out.indexOf('{'), b = out.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('Cloud.ru: не JSON'); out = out.slice(a, b + 1); }
+    if (json) { const a = out.indexOf('{'), b = out.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('Cloud.ru: не JSON'); out = out.slice(a, b + 1); JSON.parse(out); } // битый JSON — тоже ошибка: пробуем следующую модель
     if (!out) throw new Error('Cloud.ru: пустой ответ');
     return out;
   } finally { clearTimeout(t); }
 }
 async function openai(messages, json, maxTokens, temp, model) {
   if (RU) return cloudru(messages, json, maxTokens, temp);
+  if (!FOREIGN_AI) throw new Error('ИИ временно недоступен'); // зарубежный ИИ выключен (на Vercel и без ключа Cloud.ru)
   const r = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.OPENAI_API_KEY },

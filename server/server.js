@@ -34,12 +34,14 @@ const AI_PROXY = process.env.AI_PROXY || 'https://trener24.vercel.app/api/ai';
 const TOKEN = process.env.BOT_TOKEN || '';
 const PROXY_SIG = crypto.createHmac('sha256', TOKEN).update('t24-proxy').digest('hex');
 
-// С 03.12.2026: ИИ сначала здесь же, в России — Kimi K2.6 на Cloud.ru (CLOUDRU_KEY в .env, api/ai.js сам выбирает Cloud.ru).
-// Если Cloud.ru не ответил (сбой, кончились деньги) — тот же запрос уходит через Vercel в OpenAI, как раньше.
-// AI_LOCAL=0 в .env — выключить Cloud.ru и вернуть всё на Vercel.
-const AI_LOCAL = !!process.env.CLOUDRU_KEY && process.env.AI_LOCAL !== '0';
-const aiHandler = AI_LOCAL ? require(path.join(ROOT, 'api', 'ai.js')) : null;
-const AI_STAT = { local: 0, fallback: 0, lastErr: '' };
+// С 03.12.2026 ИИ только российский: Cloud.ru (CLOUDRU_KEY в .env), запасные модели — тоже на Cloud.ru (см. api/ai.js).
+// Зарубежный ИИ (OpenAI через Vercel) выключен по решению владельца. Аварийно вернуть запасной путь в OpenAI — FOREIGN_AI=1 в .env
+// (только после уведомления РКН о трансграничной передаче). AI_LOCAL=0 — всё через Vercel (тоже только с FOREIGN_AI=1).
+const FOREIGN_AI = process.env.FOREIGN_AI === '1';
+const AI_LOCAL = !!process.env.CLOUDRU_KEY && !(process.env.AI_LOCAL === '0' && FOREIGN_AI);
+if (!process.env.CLOUDRU_KEY) console.error('Нет CLOUDRU_KEY: ИИ не работает (зарубежный ИИ выключен)');
+const aiHandler = require(path.join(ROOT, 'api', 'ai.js'));
+const AI_STAT = { local: 0, fail: 0, foreign: 0, lastErr: '' };
 function aiLocal(body) {
   return new Promise(resolve => {
     let code = 200;
@@ -48,20 +50,22 @@ function aiLocal(body) {
       .catch(e => resolve({ status: 502, text: JSON.stringify({ error: String(e && e.message || e) }) }));
   });
 }
-// один запрос к ИИ: сначала Cloud.ru, при ошибке сервера — Vercel/OpenAI
+// один запрос к ИИ: Cloud.ru (внутри api/ai.js — основная и запасная российские модели)
 async function aiCall(body, signal) {
-  if (AI_LOCAL) {
+  if (AI_LOCAL || !FOREIGN_AI) {
     const r = await aiLocal(body);
     if (r.status < 500) { AI_STAT.local++; return r; }
-    AI_STAT.fallback++; AI_STAT.lastErr = r.text.slice(0, 200);
-    console.error('Cloud.ru не ответил, запасной путь через Vercel:', r.text.slice(0, 200));
+    AI_STAT.fail++; AI_STAT.lastErr = r.text.slice(0, 200);
+    console.error('Cloud.ru не ответил:', r.text.slice(0, 200));
+    if (!FOREIGN_AI) return r;
   }
+  AI_STAT.foreign++;
   const f = await fetch(AI_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-t24-proxy': PROXY_SIG }, body: JSON.stringify(body), signal });
   return { status: f.status, text: await f.text() };
 }
 // бот и каталог упражнений тоже ходят через aiCall: их запросы шлём на внутренний адрес этого сервера
 const AI_INTERNAL = `http://127.0.0.1:${PORT}/api/ai-srv`;
-if (AI_LOCAL) process.env.AI_PROXY = AI_INTERNAL;
+process.env.AI_PROXY = AI_INTERNAL;
 
 /* ---------- база ---------- */
 const dbFile = process.env.DB_PATH || path.join(__dirname, 'data', 'trener24.sqlite');
@@ -191,7 +195,7 @@ app.set('trust proxy', 'loopback');
 app.use(express.json({ limit: '6mb' }));
 
 // каталог упражнений и их картинки: локальная копия открытой базы + русский перевод (server/exdb.js)
-const EXDB = require('./exdb').create(db, { AI_PROXY: AI_LOCAL ? AI_INTERNAL : AI_PROXY, PROXY_SIG: TOKEN ? PROXY_SIG : '' });
+const EXDB = require('./exdb').create(db, { AI_PROXY: AI_INTERNAL, PROXY_SIG: TOKEN ? PROXY_SIG : '' });
 // внутренний вход для бота и каталога: только с этого же сервера и только с подписью
 app.post('/api/ai-srv', async (req, res) => {
   const ip = req.socket.remoteAddress || '';
