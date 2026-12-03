@@ -34,6 +34,35 @@ const AI_PROXY = process.env.AI_PROXY || 'https://trener24.vercel.app/api/ai';
 const TOKEN = process.env.BOT_TOKEN || '';
 const PROXY_SIG = crypto.createHmac('sha256', TOKEN).update('t24-proxy').digest('hex');
 
+// С 03.12.2026: ИИ сначала здесь же, в России — Kimi K2.6 на Cloud.ru (CLOUDRU_KEY в .env, api/ai.js сам выбирает Cloud.ru).
+// Если Cloud.ru не ответил (сбой, кончились деньги) — тот же запрос уходит через Vercel в OpenAI, как раньше.
+// AI_LOCAL=0 в .env — выключить Cloud.ru и вернуть всё на Vercel.
+const AI_LOCAL = !!process.env.CLOUDRU_KEY && process.env.AI_LOCAL !== '0';
+const aiHandler = AI_LOCAL ? require(path.join(ROOT, 'api', 'ai.js')) : null;
+const AI_STAT = { local: 0, fallback: 0, lastErr: '' };
+function aiLocal(body) {
+  return new Promise(resolve => {
+    let code = 200;
+    const res = { status(c) { code = c; return res; }, json(o) { resolve({ status: code, text: JSON.stringify(o) }); return res; } };
+    Promise.resolve(aiHandler({ method: 'POST', headers: { 'x-t24-proxy': PROXY_SIG }, body }, res))
+      .catch(e => resolve({ status: 502, text: JSON.stringify({ error: String(e && e.message || e) }) }));
+  });
+}
+// один запрос к ИИ: сначала Cloud.ru, при ошибке сервера — Vercel/OpenAI
+async function aiCall(body, signal) {
+  if (AI_LOCAL) {
+    const r = await aiLocal(body);
+    if (r.status < 500) { AI_STAT.local++; return r; }
+    AI_STAT.fallback++; AI_STAT.lastErr = r.text.slice(0, 200);
+    console.error('Cloud.ru не ответил, запасной путь через Vercel:', r.text.slice(0, 200));
+  }
+  const f = await fetch(AI_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-t24-proxy': PROXY_SIG }, body: JSON.stringify(body), signal });
+  return { status: f.status, text: await f.text() };
+}
+// бот и каталог упражнений тоже ходят через aiCall: их запросы шлём на внутренний адрес этого сервера
+const AI_INTERNAL = `http://127.0.0.1:${PORT}/api/ai-srv`;
+if (AI_LOCAL) process.env.AI_PROXY = AI_INTERNAL;
+
 /* ---------- база ---------- */
 const dbFile = process.env.DB_PATH || path.join(__dirname, 'data', 'trener24.sqlite');
 fs.mkdirSync(path.dirname(dbFile), { recursive: true });
@@ -162,7 +191,16 @@ app.set('trust proxy', 'loopback');
 app.use(express.json({ limit: '6mb' }));
 
 // каталог упражнений и их картинки: локальная копия открытой базы + русский перевод (server/exdb.js)
-const EXDB = require('./exdb').create(db, { AI_PROXY, PROXY_SIG: TOKEN ? PROXY_SIG : '' });
+const EXDB = require('./exdb').create(db, { AI_PROXY: AI_LOCAL ? AI_INTERNAL : AI_PROXY, PROXY_SIG: TOKEN ? PROXY_SIG : '' });
+// внутренний вход для бота и каталога: только с этого же сервера и только с подписью
+app.post('/api/ai-srv', async (req, res) => {
+  const ip = req.socket.remoteAddress || '';
+  const sig = String(req.headers['x-t24-proxy'] || '');
+  if (!/^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/.test(ip) || req.headers['x-forwarded-for'] || sig.length !== PROXY_SIG.length ||
+    !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(PROXY_SIG))) return res.status(403).json({ error: 'forbidden' });
+  try { const r = await aiCall(req.body || {}); res.status(r.status).type('application/json').send(r.text); }
+  catch (e) { res.status(502).json({ error: 'ИИ временно недоступен' }); }
+});
 EXDB.mount(app);
 // база клиентов для владельца (ADMIN_IDS в .env — Telegram ID через запятую)
 require('./admin').create(db, { token: TOKEN, checkInitData, admins: process.env.ADMIN_IDS }).mount(app);
@@ -254,11 +292,10 @@ app.post('/api/ai', async (req, res) => {
       anon.profile = pr;
     }
     if (typeof anon.context === 'string') anon.context = anon.context.split(/(?<=\.)\s+/).filter(l => !/^Самочувствие/i.test(l)).join(' ');
-    const r = await fetch(AI_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-t24-proxy': PROXY_SIG }, body: JSON.stringify(anon), signal: ctrl.signal });
+    const r = await aiCall(anon, ctrl.signal);
     clearTimeout(timer);
-    const text = await r.text();
-    if (r.ok && LIM[lt]) incUse.run(u.id, lt, today());
-    res.status(r.status).type('application/json').send(text);
+    if (r.status < 300 && LIM[lt]) incUse.run(u.id, lt, today());
+    res.status(r.status).type('application/json').send(r.text);
   } catch (e) {
     res.status(502).json({ error: 'ИИ временно недоступен' });
   }

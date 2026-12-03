@@ -16,7 +16,36 @@ function checkInitData(initData, token) {
   try { return JSON.parse(p.get('user') || '{}'); } catch (e) { return {}; }
 }
 
+// С 03.12.2026 на российском сервере (есть CLOUDRU_KEY) запросы идут в Cloud.ru — данные остаются в России:
+// с картинкой (фото еды, тренажёра, этикетки) — Kimi K2.6, остальное (чат, еда текстом, программы, рационы, бот) — GigaChat-4 (быстрый, <1 с).
+// У обеих выключен режим «размышлений» (у GigaChat — reasoning:false): он съедает выходные токены, а у GigaChat ещё и обрезает ответ до пустого. Если Cloud.ru не ответил, сервер повторяет запрос через Vercel → OpenAI.
+const RU = !!process.env.CLOUDRU_KEY;
+const RU_VISION = process.env.CLOUDRU_VISION_MODEL || 'moonshotai/Kimi-K2.6';
+const RU_TEXT = process.env.CLOUDRU_TEXT_MODEL || 'GigaChat/GigaChat-4-37B-A3';
+const hasImage = messages => messages.some(m => Array.isArray(m.content) && m.content.some(p => p && p.type === 'image_url'));
+async function cloudru(messages, json, maxTokens, temp) {
+  const model = hasImage(messages) ? RU_VISION : RU_TEXT;
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), model === RU_VISION ? 30000 : 25000); // днём Kimi на фото — 20–28 с; дольше — уходим на запасной OpenAI
+  const req = () => fetch('https://foundation-models.api.cloud.ru/v1/chat/completions', {
+    method: 'POST', signal: ac.signal,
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.CLOUDRU_KEY },
+    body: JSON.stringify({ model, messages, temperature: temp == null ? 0.3 : temp, max_tokens: maxTokens || 600,
+      chat_template_kwargs: /gigachat/i.test(model) ? { reasoning: false, reasoning_mode: 'off', think: false } : { enable_thinking: false, thinking: false },
+      ...(json ? { response_format: { type: 'json_object' } } : {}) })
+  });
+  try {
+    let r;
+    try { r = await req(); } catch (e) { if (ac.signal.aborted) throw e; await new Promise(s => setTimeout(s, 700)); r = await req(); } // обрыв соединения (ECONNRESET) — один повтор
+    const j = await r.json();
+    if (!r.ok) throw new Error((j.error && j.error.message) || 'Cloud.ru error ' + r.status);
+    let out = String(((j.choices || [])[0] || {}).message && j.choices[0].message.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+    if (json) { const a = out.indexOf('{'), b = out.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('Cloud.ru: не JSON'); out = out.slice(a, b + 1); }
+    if (!out) throw new Error('Cloud.ru: пустой ответ');
+    return out;
+  } finally { clearTimeout(t); }
+}
 async function openai(messages, json, maxTokens, temp, model) {
+  if (RU) return cloudru(messages, json, maxTokens, temp);
   const r = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.OPENAI_API_KEY },
@@ -115,9 +144,34 @@ const DB_RULE = ' Справочник продуктов приложения (
   'если это тот же продукт и тот же способ приготовления (жареная курица — не «варёная»; сырой продукт — не «готовый»); если подходящего нет — пустая строка. Справочник: ';
 const VISION_MODELS = new Set(['gpt-4o', 'gpt-4.1', 'gpt-4.1-mini']); // какие модели фото сервер может попросить (для сравнения качества)
 
+// Сверка названия продукта со справочником приложения на нашей стороне (для Kimi справочник в запрос не кладём:
+// он занимает ~3000 токенов — больше половины цены фото). Совпадение — только уверенное, иначе остаются цифры ИИ.
+const normF = t => String(t || '').toLowerCase().replace(/ё/g, 'е').replace(/отварн/g, 'варен').replace(/\([^)]*\)/g, ' ').replace(/[^а-яa-z0-9% ]/g, ' ').replace(/\s+/g, ' ').trim();
+const STOPF = new Set(['или', 'для', 'без', 'при', 'под', 'над', 'про']);
+const wordsF = s => normF(s).split(' ').filter(w => w.length > 2 && !STOPF.has(w));
+const sameW = (a, b) => { const n = Math.min(5, a.length, b.length); return n >= 3 && a.slice(0, n) === b.slice(0, n) && Math.abs(a.length - b.length) <= 4; };
+const COOK = ['жарен', 'варен', 'отвар', 'запеч', 'тушен', 'гриль', 'сыр', 'копчен', 'солен', 'сух'];
+function matchFood(name, names) {
+  const a = normF(name); if (!a) return '';
+  const ex = names.find(x => normF(x) === a); if (ex) return ex;
+  const aw = wordsF(name), ac = COOK.filter(c => a.includes(c));
+  let best = '', bs = 0;
+  for (const x of names) {
+    const xn = normF(x), xc = COOK.filter(c => xn.includes(c));
+    if (ac.length && xc.length && !ac.some(c => xc.includes(c))) continue; // «жареная» ≠ «варёная»
+    const xw = wordsF(x); if (!xw.length) continue;
+    const hitX = xw.filter(w => aw.some(v => sameW(v, w))).length; // сколько слов справочника нашлось в ответе ИИ
+    if (hitX < xw.length) continue; // всё название из справочника должно быть в ответе
+    if (!xw.some(w => sameW(aw[0] || '', w))) continue; // и главное слово ответа ИИ — в названии справочника («Пельмени варёные» ≠ «Варенье»)
+    const sc = hitX / Math.max(aw.length, xw.length) + (/\d/.test(x) && !/\d/.test(a) ? -0.01 : 0);
+    if (sc > bs) { bs = sc; best = x; }
+  }
+  return bs >= 0.34 ? best : '';
+}
 function cleanFood(o, dbNames) {
   if (o.error) return { error: String(o.error).slice(0, 120) };
   const dbSet = dbNames ? new Set(dbNames) : null;
+  if (RU && dbNames && Array.isArray(o.items)) o.items.forEach(x => { if (x && !dbSet.has(String(x.db || ''))) x.db = matchFood(x.n || x.name, dbNames); });
   const n = x => { const m = String(x == null ? '' : x).replace(',', '.').match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : 0; };
   const v = (...ks) => { for (const k of ks) if (o[k] != null) return o[k]; return 0; };
   const items = (Array.isArray(o.items) ? o.items : []).slice(0, 10).map(x => ({
@@ -232,7 +286,8 @@ module.exports = async (req, res) => {
       const db = Array.isArray(b.db) ? b.db.slice(0, 600).map(x => String(x).slice(0, 60)) : null;
       const vm = viaSrv && VISION_MODELS.has(b.vmodel) ? b.vmodel : (process.env.PHOTO_MODEL || 'gpt-4.1'); // 03.12.2026: gpt-4.1 точнее gpt-4o на фото еды (сырники, порции) и дешевле
       const out = await openai([
-        { role: 'system', content: FOOD_PROMPT + (db ? DB_RULE + db.join('; ') + '.' : '') }, // справочник в системном сообщении — одинаковый, OpenAI кэширует его
+        // OpenAI: справочник в системном сообщении (кэшируется). Kimi на Cloud.ru: без справочника — сверка на нашей стороне (matchFood), фото вдвое дешевле
+        { role: 'system', content: FOOD_PROMPT + (db && !RU ? DB_RULE + db.join('; ') + '.' : '') },
         { role: 'user', content: [{ type: 'text', text: 'Что на фото и сколько это калорий?' + (b.hint ? ' Уточнение от человека: ' + String(b.hint).slice(0, 200) : '') }, { type: 'image_url', image_url: { url: b.image, detail: 'high' } }] }
       ], true, 1000, 0.1, vm);
       return res.json(cleanFood(JSON.parse(out), db));
