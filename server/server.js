@@ -1,11 +1,10 @@
 // Тренер 24 — сервер в России: мини-приложение, бот, база пользователей.
-// Запросы к ИИ уходят через посредника на Vercel (OpenAI не работает с российских адресов),
-// посредник ничего не хранит. Все данные пользователей лежат только здесь, в SQLite.
+// ИИ — только российский (Cloud.ru, см. api/ai.js), зарубежный выключен. Все данные пользователей лежат только здесь, в SQLite.
 //
 // Переменные окружения (.env рядом с этим файлом):
 //   BOT_TOKEN      — токен бота от @BotFather (обязательно)
 //   APP_URL        — адрес мини-приложения, например https://trener24app.ru/app/
-//   AI_PROXY       — адрес посредника ИИ, по умолчанию https://trener24.vercel.app/api/ai
+//   CLOUDRU_KEY    — ключ Cloud.ru Foundation Models (ИИ); FOREIGN_AI=1 — аварийно разрешить OpenAI через Vercel (AI_PROXY)
 //   CRON_SECRET    — случайная строка для ежедневных постов
 //   DB_PATH        — путь к базе, по умолчанию ./data/trener24.sqlite
 //   PORT           — порт, по умолчанию 3000
@@ -256,6 +255,8 @@ app.get(['/app', '/app/'], (req, res) => {
 
 // страница, оферта, политика
 const SITE = path.join(ROOT, 'site');
+// браузеры и Telegram сами просят /favicon.ico — отдаём значок бренда (PNG), а не 404
+app.get('/favicon.ico', (req, res) => { res.set('Cache-Control', 'public, max-age=604800'); res.type('image/png').sendFile(path.join(SITE, 'img', 'brand', 'favicon-64.png')); });
 app.use(express.static(SITE, { extensions: ['html'], maxAge: '1h' }));
 
 // тариф человека: приложение заранее знает, доступно ли фото (права всё равно проверяются в /api/ai)

@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /pay/
+Disallow: /api/
+Disallow: /app/
+Allow: /
+
+Host: https://trener24app.ru
