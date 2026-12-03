@@ -45,9 +45,10 @@ async function cloudru(messages, json, maxTokens, temp) {
       return out;
     } catch (e) {
       err = e;
-      if (model === RU_VISION) kimiSlowUntil = Date.now() + 15 * 60e3;
       AI_LOG.push({ at: t0, model, ms: Date.now() - t0, ok: 0, img, err: String(e && e.message || e).slice(0, 120) }); if (AI_LOG.length > 200) AI_LOG.shift();
       console.error('Cloud.ru', model, 'не ответила:', String(e && e.message || e).slice(0, 160));
+      if (e && e.badImage) throw e; // плохая картинка от пользователя: Kimi не «медленная», Qwen не поможет
+      if (model === RU_VISION) kimiSlowUntil = Date.now() + 15 * 60e3;
     }
   }
   throw err;
@@ -65,7 +66,11 @@ async function cloudruOne(model, ms, messages, json, maxTokens, temp) {
     let r;
     try { r = await req(); } catch (e) { if (ac.signal.aborted) throw e; await new Promise(s => setTimeout(s, 700)); r = await req(); } // обрыв соединения (ECONNRESET) — один повтор
     const j = await r.json();
-    if (!r.ok) throw new Error((j.error && j.error.message) || 'Cloud.ru error ' + r.status);
+    if (!r.ok) {
+      const e = new Error((j.error && j.error.message) || 'Cloud.ru error ' + r.status); e.status = r.status;
+      e.badImage = r.status === 400 && /image/i.test(e.message); // битый/не картинка — другая модель не поможет
+      throw e;
+    }
     let out = String(((j.choices || [])[0] || {}).message && j.choices[0].message.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
     if (json) { const a = out.indexOf('{'), b = out.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('Cloud.ru: не JSON'); out = out.slice(a, b + 1); JSON.parse(out); } // битый JSON — тоже ошибка: пробуем следующую модель
     if (!out) throw new Error('Cloud.ru: пустой ответ');
@@ -414,6 +419,7 @@ module.exports = async (req, res) => {
     }
     return res.status(400).json({ error: 'Неизвестный запрос' });
   } catch (e) {
+    if (e && e.badImage) return res.status(422).json({ error: 'Не получилось прочитать фото — сфотографируй ещё раз' });
     console.error(e);
     return res.status(502).json({ error: 'ИИ временно недоступен' });
   }
