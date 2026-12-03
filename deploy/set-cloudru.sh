@@ -14,6 +14,16 @@ CODE=$(curl -s -o /tmp/cr_test.json -w '%{http_code}' https://foundation-models.
   --data '{"model":"ai-sage/GigaChat3-10B-A1.8B","max_tokens":1,"messages":[{"role":"user","content":"ok"}]}')
 [ "$CODE" = 200 ] || { echo "Ответ Cloud.ru: $(head -c 300 /tmp/cr_test.json)"; }
 rm -f /tmp/cr_test.json
+if [ "$CODE" = 402 ]; then
+  # 402 = ключ верный, но на счёте нет денег/бонусов
+  touch "$ENV"; chmod 600 "$ENV"
+  sed -i '/^CLOUDRU_KEY=/d' "$ENV"
+  printf 'CLOUDRU_KEY=%s\n' "$KEY" >> "$ENV"
+  rm -f /tmp/cr_models.json
+  echo "Ключ верный и сохранён на сервере, но на счёте Cloud.ru нет средств (ответ 402)."
+  echo "Привяжите карту в кабинете Cloud.ru (дают 4 000 бонусов) и напишите Claude «карту привязал»."
+  exit 0
+fi
 if [ "$CODE" = 200 ]; then
   touch "$ENV"; chmod 600 "$ENV"
   sed -i '/^CLOUDRU_KEY=/d' "$ENV"
