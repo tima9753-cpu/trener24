@@ -192,7 +192,7 @@ input,select{font:inherit;font-size:16px;width:100%;min-height:50px;border-radiu
 .pkmine{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--mute);margin:0 0 8px}.pkmine input{width:18px;height:18px;min-height:0;accent-color:var(--acc)}
 .bmgrp{font-size:12px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 6px}.bmrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bmrow label{font-size:13px}
 .prop{display:grid;gap:10px;margin-top:10px}.prop .pr>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;font-weight:700}.prop b{font-weight:800;text-align:right}.prop small{display:block;color:var(--mute);font-size:12.5px;font-weight:600;line-height:1.4;margin-top:2px}.lag{background:rgba(255,197,61,.1);border:1px solid rgba(255,197,61,.35);border-radius:16px;padding:10px 12px;margin-top:10px;font-size:14px;font-weight:600;line-height:1.45}.lag b{color:#ffd77a}
-.demo .lbl{position:absolute;left:10px;bottom:10px;background:rgba(18,17,21,.75);color:#fff;font-size:12px;font-weight:800;padding:5px 11px;border-radius:99px}
+.demo.vid{aspect-ratio:1/1;background:#1d1b23}.demo video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.demo .lbl{position:absolute;left:10px;bottom:10px;background:rgba(18,17,21,.75);color:#fff;font-size:12px;font-weight:800;padding:5px 11px;border-radius:99px}
 .exth{width:52px;height:52px;border-radius:14px;object-fit:cover;background:#fff;flex:none}
 .muscles{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.muscles span{display:inline-block;font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px;background:var(--card);color:var(--mute)}
 .clock{display:grid;justify-items:end;line-height:1.1;margin-right:2px}.clock b{font-family:Unbounded,Manrope,system-ui,sans-serif;font-size:15px;font-weight:800}.clock small{font-size:10px;color:var(--mute);font-weight:700;white-space:nowrap}
@@ -1960,10 +1960,11 @@ function exSheet(n,mode){const X=EX[n];if(!X)return;
   exSteps(X).then(s=>{if($('#sheet').dataset.ex!==n||!$('#sheet').classList.contains('on'))return;if(!s){X.steps=['Описание техники пока не загрузилось — проверь связь и открой упражнение ещё раз.'];X.tip=X.steps[0];exSheet(n,mode);delete X.steps;return}exSheet(n,mode)});return}
  const pe=((plan().days[selT]||{}).ex||[]).find(e=>e.n===n),k=anKey(n),d=AN_DEFS[k];mode=mode||(d?'anim':'photo');
  const steps=X.steps||X.tip.split(/(?<=\.)\s+/).filter(Boolean),tm=d&&d.tm||[1.6,1.1],errs=ERR[X.pt]||[];
- const viewer=mode==='anim'&&d?`<div class="anim"><svg id="anSvg" data-k="${k}" viewBox="0 0 320 210" role="img" aria-label="Анимация: ${esc(n)}"></svg>
+ const viewer=mode==='video'&&d?`<div class="demo vid"><video src="/anv/${k}.mp4" autoplay loop muted playsinline preload="auto" onloadedmetadata="this.playbackRate=${anSlow}" onerror="this.parentNode.outerHTML='<p class=note>Видео для этого упражнения пока готовится — смотри анимацию</p>'"></video><span class="hint"></span></div><button class="btn alt" id="vidSave" data-k="${k}" style="margin:-4px 0 12px">🎬 Открыть видео, чтобы сохранить</button>`
+  :mode==='anim'&&d?`<div class="anim"><svg id="anSvg" data-k="${k}" viewBox="0 0 320 210" role="img" aria-label="Анимация: ${esc(n)}"></svg>
   <div class="anst"><i></i><i></i><i></i><i></i></div><div class="ancap"><span id="anPh"></span><b id="anCap"></b></div></div>`
   :X.img?(X.tags.includes('iso')?`<div class="demo"><img src="/ex/${X.img}/1.jpg" alt=""><span class="lbl">Фото: положение</span></div>`:`<div class="demo${anSlow<1?' slow':''}"><img class="f1" src="/ex/${X.img}/0.jpg" alt=""><img class="f2" src="/ex/${X.img}/1.jpg" alt=""><span class="lbl l0">1 · Исходное положение</span><span class="lbl l1">2 · Конечное положение</span><span class="hint"></span><div class="pb"><i></i></div></div>`):'';
- const tabs=d&&X.img?`<div class="seg3"><button data-exv="anim" aria-pressed="${mode==='anim'}">Анимация</button><button data-exv="photo" aria-pressed="${mode==='photo'}">Фото</button><button id="anSlow" aria-pressed="${anSlow<1}">${anSlow<1?'Обычно':'Медленно'}</button></div>`:d||X.img?`<div class="seg3" style="grid-template-columns:1fr"><button id="anSlow" aria-pressed="${anSlow<1}">${anSlow<1?'Обычная скорость':'Медленно'}</button></div>`:'';
+ const tabs=d&&X.img?`<div class="seg3" style="grid-template-columns:repeat(4,1fr)"><button data-exv="anim" aria-pressed="${mode==='anim'}">Анимация</button><button data-exv="photo" aria-pressed="${mode==='photo'}">Фото</button><button data-exv="video" aria-pressed="${mode==='video'}">Видео</button><button id="anSlow" aria-pressed="${anSlow<1}">${anSlow<1?'Обычно':'Медленно'}</button></div>`:d?`<div class="seg3"><button data-exv="anim" aria-pressed="${mode==='anim'}">Анимация</button><button data-exv="video" aria-pressed="${mode==='video'}">Видео</button><button id="anSlow" aria-pressed="${anSlow<1}">${anSlow<1?'Обычно':'Медленно'}</button></div>`:X.img?`<div class="seg3" style="grid-template-columns:1fr"><button id="anSlow" aria-pressed="${anSlow<1}">${anSlow<1?'Обычная скорость':'Медленно'}</button></div>`:'';
  const S0=sessOf(dk(selT),selT),inS=S0&&S0.ex.some(e=>e.n===n),addB=EXLIB?(S0&&S0.lock?'':inS?`<p class="note">Уже есть в тренировке на ${DNF[selT]}</p>`:`<button class="btn" data-px="${esc(n)}" style="margin-top:10px">＋ Добавить в тренировку · ${DNN[selT].toLowerCase()}</button>`):'';
  openSheet(head(esc(n),'Техника выполнения')+viewer+tabs+`<div class="muscles">${X.mu.split(', ').map(x=>`<span>${esc(x)}</span>`).join('')}</div>
  <div class="why"><b>Как делать</b><ol class="steps">${steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${d&&!/Держ|темп/i.test((d.cap||[])[1]||'')?`<p class="exwhy" style="margin-top:8px"><b>Темп:</b> ${String(tm[0]).replace('.',',')} сек туда · ${String(tm[1]).replace('.',',')} сек обратно, без рывков. <b>Дыхание:</b> выдох на усилии.</p>`:''}</div>
@@ -2004,7 +2005,7 @@ function premium(why){let pick='y';const T=TIER||{},paid=T.paid||(!TIER&&PREM),t
  $('#sheetBody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pick=b.dataset.p;draw()});$('#buy').onclick=()=>{const k={m:'month',q:'3m',y:'year'}[pick],pu=TIER&&TIER.pay&&TIER.pay[k];if(pu){try{tg.openLink(pu)}catch(x){location.href=pu}return}const u='https://t.me/trener24sportlivebot?start=buy_'+k;try{tg.openTelegramLink(u)}catch(x){location.href=u}}};draw()}
 
 /* ---------- global clicks ---------- */
-document.addEventListener('click',e=>{const dm=e.target.closest('.demo');if(dm&&dm.querySelector('.f2'))dm.classList.toggle('paused')});
+document.addEventListener('click',e=>{const dm=e.target.closest('.demo');if(!dm)return;const v=dm.querySelector('video');if(v){v.paused?v.play():v.pause();dm.classList.toggle('paused',v.paused)}else if(dm.querySelector('.f2'))dm.classList.toggle('paused')});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if('close' in d)closeSheet();
  if(d.f){selF=d.f;render()}
@@ -2024,7 +2025,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.set){const[i,s]=d.set.split('|').map(Number),k=dk(selT)+'#'+i,ex=(plan().days[selT]||{ex:[]}).ex[i]||{};DONE[k]=DONE[k]||[];DONE[k][s]=!DONE[k][s];render();haptic();if(DONE[k][s]&&ex.rest)startRest(ex.rest)}
  if(d.tip!==undefined){EXLIB=false;exSheet(d.tip)}
  if(d.exv)exSheet($('#sheet').dataset.ex,d.exv);
- if(t.id==='anSlow'){anSlow=anSlow<1?1:.5;exSheet($('#sheet').dataset.ex,$('#anSvg')?'anim':'photo')}
+ if(t.id==='anSlow'){anSlow=anSlow<1?1:.5;exSheet($('#sheet').dataset.ex,$('#anSvg')?'anim':$('.demo.vid')?'video':'photo')}
+ if(t.id==='vidSave'){const u=location.origin+'/anv/'+t.dataset.k+'.mp4';try{tg.openLink(u)}catch(x){window.open(u,'_blank')}}
   if(t.id==='startW'){const S=own();if(!S.lock){S.st=Date.now();save('ws',WS)}safety()}
   if(t.id==='finish')finishW();
   if(t.id==='lockW')lockW();
