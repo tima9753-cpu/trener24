@@ -66,10 +66,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .empty{color:var(--mute);font-weight:600;justify-content:space-between}
 .x{color:var(--mute);width:36px;height:36px;border-radius:12px;font-size:16px}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:0 12px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
-.nav>div{pointer-events:auto;max-width:416px;margin:0 auto;height:72px;background:rgba(33,31,39,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:26px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
-.nav button{display:grid;justify-items:center;gap:3px;font-size:clamp(9.5px,2.9vw,11px);font-weight:700;color:var(--mute);min-height:56px;align-content:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.nav>div{pointer-events:auto;max-width:416px;margin:0 auto;height:72px;background:rgba(33,31,39,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px minmax(0,1.25fr) minmax(0,1fr);align-items:center}
+.nav button{display:grid;justify-items:center;gap:3px;font-size:clamp(9px,2.8vw,11px);font-weight:700;color:var(--mute);min-height:56px;align-content:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
 .nav svg{width:24px;height:24px}
 .nav [aria-current=page]{color:var(--ink)}.nav [aria-current=page] svg{color:var(--acc)}
+.nav>div{position:relative}.nav>div>button:nth-child(4){grid-column:4}.nav>div>button:nth-child(5){grid-column:5}.nav .fab{position:absolute;left:50%;top:-13px;margin:0!important;transform:translateX(-50%)}
 .nav .fab{width:66px;height:66px;border-radius:50%;background:var(--grad);justify-self:center;margin-top:-30px;box-shadow:0 12px 30px -6px rgba(255,80,50,.7),0 0 0 6px var(--bg);color:#fff;font-size:34px;font-weight:500;line-height:1;align-content:center}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(5,4,8,.6);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
 .sheet.on{opacity:1;pointer-events:auto}
