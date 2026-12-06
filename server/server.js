@@ -10,7 +10,7 @@
 //   PORT           — порт, по умолчанию 3000
 //   ADMIN_IDS      — Telegram ID владельцев через запятую: им в профиле видна «База клиентов»
 //   NOTIFY_BM      — 0, чтобы выключить разовое напоминание о замерах
-//   YK_SHOP_ID, YK_SECRET — магазин и секретный ключ ЮKassa (server/pay.js); без них оплата выключена
+//   RK_LOGIN, RK_PASS1, RK_PASS2 (+RK_TEST, RK_HASH) — Robokassa, основная оплата; YK_SHOP_ID, YK_SECRET — ЮKassa, запасная (server/pay.js)
 //   PAYWALL        — 1, чтобы после пробных 3 дней закрыть дневники для бесплатных (включать вместе с оплатой)
 const path = require('path');
 const fs = require('fs');
@@ -207,7 +207,7 @@ app.post('/api/ai-srv', async (req, res) => {
 EXDB.mount(app);
 // база клиентов для владельца (ADMIN_IDS в .env — Telegram ID через запятую)
 require('./admin').create(db, { token: TOKEN, checkInitData, admins: process.env.ADMIN_IDS }).mount(app);
-// оплата Premium через ЮKassa (YK_SHOP_ID и YK_SECRET в .env); бот берёт ссылки через global.T24_PAY
+// оплата Premium через Robokassa (RK_*) или ЮKassa (YK_*), см. server/pay.js; бот берёт ссылки через global.T24_PAY
 const tgSend = (m, b) => fetch(`https://api.telegram.org/bot${TOKEN}/${m}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json()).catch(() => ({}));
 // приглашение друзей: 15% от оплат друга на бонусный счёт (server/ref.js)
 const REF = require('./ref').create(db, { tg: tgSend, appUrl: process.env.APP_URL });

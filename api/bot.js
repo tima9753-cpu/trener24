@@ -284,13 +284,13 @@ async function onPrivate(m, app, host) {
   if (sp && (PLANS[sp[1]] || sp[1] === 'site_price')) {
     const pl = PLANS[sp[1]];
     const perks = '📒 дневник тренировок: подходы, веса, рекорды\n🍽 дневник питания и воды\n📸 калории по фото еды и этикеток\n🤖 ИИ-тренер без ограничений\n🥗 рацион и программа от ИИ\n🏋️ тренажёр по фото\n📏 программа под твои замеры\n\nВсе функции открываются сразу после оплаты, на любом сроке.';
-    // оплата подключена — кнопки тарифов сразу открывают страницу ЮKassa (подписанная ссылка /pay/<тариф>)
+    // оплата подключена — кнопки тарифов сразу открывают страницу оплаты (подписанная ссылка /pay/<тариф>)
     const P = global.T24_PAY, uid = m.from && m.from.id;
     const bu = k => (P && uid ? P.url(uid, k) : `https://t.me/${BOT}?start=buy_${k}`);
     const btns = [[{ text: '⭐ Год — 3 490 ₽', url: bu('year') }], [{ text: '3 месяца — 1 190 ₽', url: bu('3m') }, { text: 'Месяц — 490 ₽', url: bu('month') }], ...rows];
     if (pl && P && uid) {
       const k = sp[1].slice(4);
-      return tg('sendMessage', { chat_id: m.chat.id, text: `⭐ Premium · ${pl[0]} — ${pl[1]}\n\nЧто входит:\n${perks}\n\nОплата картой, СБП или SberPay на защищённой странице ЮKassa. Premium включится автоматически через минуту после оплаты — бот пришлёт сообщение.${P.balance && P.balance(uid) > 0 ? `\n\n🎁 На бонусном счёте ${P.balance(uid)} ₽ — спишутся автоматически.` : ''}`, reply_markup: { inline_keyboard: [[{ text: `💳 Оплатить ${pl[1].split(' (')[0]}`, url: bu(k) }], ...btns.slice(0, 2)] } });
+      return tg('sendMessage', { chat_id: m.chat.id, text: `⭐ Premium · ${pl[0]} — ${pl[1]}\n\nЧто входит:\n${perks}\n\nОплата картой, СБП или SberPay на защищённой странице оплаты. Premium включится автоматически через минуту после оплаты — бот пришлёт сообщение.${P.balance && P.balance(uid) > 0 ? `\n\n🎁 На бонусном счёте ${P.balance(uid)} ₽ — спишутся автоматически.` : ''}`, reply_markup: { inline_keyboard: [[{ text: `💳 Оплатить ${pl[1].split(' (')[0]}`, url: bu(k) }], ...btns.slice(0, 2)] } });
     }
     if (pl) {
       const who = m.from || {};
@@ -309,12 +309,12 @@ async function onPrivate(m, app, host) {
     const t = st === 'succeeded' ? '✅ Premium активен — все функции открыты. Жми «Открыть» 💪'
       : st === 'other' ? 'Этот платёж уже привязан к другому аккаунту Telegram. Если это ошибка — напиши в поддержку.'
       : st === 'canceled' ? 'Платёж не прошёл или был отменён. Можно попробовать ещё раз — выбери тариф на сайте или в приложении.'
-      : '⏳ Проверяем оплату — обычно это до минуты. Как только ЮKassa подтвердит платёж, бот пришлёт сообщение и Premium включится сам.';
+      : '⏳ Проверяем оплату — обычно это до минуты. Как только платёжный сервис подтвердит оплату, бот пришлёт сообщение и Premium включится сам.';
     return tg('sendMessage', { chat_id: m.chat.id, text: t, reply_markup: { inline_keyboard: st === 'other' ? [[{ text: '💬 Поддержка 24/7', url: `https://t.me/${BOT}?start=support` }]] : rows } });
   }
   if (/^\/start paid$/.test(txt)) { // возврат со страницы оплаты
     const ok = global.T24_LIMIT && global.T24_LIMIT.paid && global.T24_LIMIT.paid(m.from && m.from.id);
-    return tg('sendMessage', { chat_id: m.chat.id, text: ok ? '✅ Premium активен — все функции открыты. Жми «Открыть» 💪' : '⏳ Проверяем оплату — обычно это до минуты. Как только ЮKassa подтвердит платёж, бот пришлёт сообщение и Premium включится сам.', reply_markup: { inline_keyboard: rows } });
+    return tg('sendMessage', { chat_id: m.chat.id, text: ok ? '✅ Premium активен — все функции открыты. Жми «Открыть» 💪' : '⏳ Проверяем оплату — обычно это до минуты. Как только платёжный сервис подтвердит оплату, бот пришлёт сообщение и Premium включится сам.', reply_markup: { inline_keyboard: rows } });
   }
   if (/^\/(start support|support)/.test(txt)) {
     return tg('sendMessage', { chat_id: m.chat.id, text: '💬 Поддержка Тренер 24\n\nНапиши свой вопрос ответом на это сообщение — можно с фото или скриншотом. Я передам его команде, ответ придёт сюда же.', reply_markup: { force_reply: true, input_field_placeholder: 'Опиши, что случилось' } });
