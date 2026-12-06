@@ -2126,7 +2126,7 @@ $('#segStat').onclick=e=>{const b=e.target.closest('button');if(!b)return;range=
 let COMM=null;async function community(k){try{if(!COMM)COMM=await (await fetch('/api/bot?cfg=1')).json()}catch(e){COMM=null}
  const l=COMM&&COMM[k];if(!l){toast('Сообщество откроется совсем скоро 💪');return}
  if(tg&&tg.openTelegramLink)tg.openTelegramLink(l);else location.href=l}
-catLoad();go(view);subGate();csRestore();admInit();tierInit();
+catLoad();go(view);csRestore();admInit();tierInit();
 // ссылка из бота «Добавить замеры»: /app/?open=bm
 try{if(new URLSearchParams(location.search).get('open')==='bm'&&!FIRST)setTimeout(()=>{go('stats');bmSheet()},400)}catch(e){}
 (function tc(){clock();setTimeout(tc,1000-Date.now()%1000+20)})();
