@@ -114,6 +114,7 @@ input[type=range].wr{min-height:34px;padding:0;border:0;background:transparent;a
 .plate b{font-size:14px;line-height:1.25;display:block}.plate small{color:var(--mute);font-size:11.5px;font-weight:700;display:block}
 .plate input.need{outline:2px solid var(--fat);background:rgba(255,197,61,.14)}
 .plate input{min-height:40px;border-radius:12px;border:0;background:var(--card2);text-align:center;padding:0 4px}
+#v-stats.locked>*:not(.lockCard){display:none!important}#v-stats:not(.locked)>.lockCard{display:none}
 #gate{position:fixed;inset:0;z-index:60;background:rgba(18,17,21,.98);display:grid;place-items:center;padding:24px}
 .gbox{max-width:360px;text-align:center}.gbox svg{width:110px;height:110px}.gbox h2{font-family:Unbounded,Manrope,system-ui,sans-serif;font-size:21px;line-height:1.2;margin:10px 0}.gbox p{color:var(--mute);font-weight:600;line-height:1.5;margin:0 0 18px;font-size:15px}
 .set{min-height:40px;min-width:52px;padding:0 10px;border-radius:12px;font-size:13px;font-weight:800;background:var(--card2);color:var(--mute)}
@@ -1401,7 +1402,9 @@ function render(){
    +(L?'':`<button class="btn alt" data-addx="1" style="margin-bottom:10px">＋ Добавить упражнение или кардио</button>
    <div class="why wu"><b>🧘 Заминка · 3–5 мин</b><p>• 2–3 минуты спокойной ходьбы — восстанови дыхание<br>• Растяжка мышц, которые работали: по 20–30 секунд, без рывков и боли</p></div>
    <button class="btn" id="finish" style="margin-top:6px">Завершить тренировку</button>`)+`<div style="margin-top:18px"></div>`+top+top2+hist}
- if(view==='stats'){const R=regime(),eta=goalEta(),sc=R?R.score:0;
+ if(view==='stats'){const vs=$('#v-stats'),lk=!!(TIER&&TIER.gate);vs.classList.toggle('locked',lk);
+  if(lk&&!vs.querySelector('.lockCard')){const c=document.createElement('div');c.className='card lockCard';c.innerHTML=`<b style="font-size:18px">📈 Прогресс — в Premium</b><p style="margin:8px 0 14px;color:var(--mute);font-weight:600;line-height:1.45">Вес, замеры, графики, соблюдение режима и прогноз результата открываются сразу после оплаты любой подписки. Программа тренировок и рацион остаются бесплатными.</p><button class="btn" id="lockPrem">Оформить Premium</button>`;vs.prepend(c)}
+  const R=regime(),eta=goalEta(),sc=R?R.score:0;
   $('#regime').innerHTML=(R?`<div class="card"><small style="color:var(--mute);font-weight:700;font-size:13px">Соблюдение режима · 7 дней</small><div class="score" style="color:${sc>=80?'#3fe0a6':sc>=50?'#ffc53d':'#ff5a6e'}">${sc}%</div><div class="reg">${R.parts.map(([e,l,v])=>`<div><small>${e} ${l}</small><b>${v}</b></div>`).join('')}</div><p style="margin:10px 0 0;font-weight:600;font-size:14px;line-height:1.45">${esc(R.tip)}</p></div>`:`<div class="card"><b>Соблюдение режима</b><p style="margin:6px 0 0;color:var(--mute);font-weight:600">Записывай еду и отмечай подходы — здесь появится оценка, насколько ты держишь режим.</p></div>`)+weekCard()+bmCard()+`<button class="pcard" data-plan="year"><div class="sp"><small>Прогноз результата</small><b>${eta?`${kg(P.goalW)} кг — примерно в ${MONP[eta.date.getMonth()]} ${eta.date.getFullYear()}`:P.goal==='keep'?'Держим форму, растим силу':'Цель достигнута — держим форму'}</b><span>План на месяц и год: тренировки, питание, вес</span></div><span class="q">План ›</span></button>`+strengthCard();
   const ks=Array.from({length:range},(_,i)=>key(addDays(today,i-range+1)));
   const eaten=ks.map(k=>sum(k).k),dishes=ks.reduce((a,k)=>a+Object.values(day(k).m).flat().length,0);
@@ -1650,7 +1653,7 @@ function tierInit(){if(!SRV)return;fetch('/api/me',{method:'POST',headers:{'Cont
 const daysLeft=ms=>Math.max(1,Math.ceil(ms/864e5));
 // бесплатно после пробных дней: смотреть программу, рацион и технику можно, вести дневники — в Premium
 function gate(){if(!TIER||!TIER.gate)return false;premium('lock');haptic();return true}
-const GATED_D=['sd','sadd','srm','set','eat','wq','fav','del','px','addx','rep','rmx','mvx','pp','pqc','pr'],GATED_ID=['startW','finish','lockW','ownW','addR','plateGo','opGo','ownP','opScan','opCodeGo','wsGo','scanMachine','machAgain'];
+const GATED_D=['sd','sadd','srm','set','eat','wq','fav','del','px','addx','rep','rmx','mvx','pp','pqc','pr'],GATED_ID=['startW','finish','lockW','ownW','addR','plateGo','opGo','ownP','opScan','opCodeGo','wsGo','scanMachine','machAgain','bmAdd','bmGo'];
 document.addEventListener('click',e=>{if(!TIER||!TIER.gate)return;const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(GATED_D.some(k=>d[k]!==undefined)||GATED_ID.includes(t.id)||(d.act&&['cam','gal','fav','prod','scan'].includes(d.act))||d.q==='📸 Тренажёр по фото'){e.preventDefault();e.stopPropagation();gate()}},true);
 document.addEventListener('focusin',e=>{if(TIER&&TIER.gate&&e.target.closest('#workout .srow input, #workout input')){e.target.blur();gate()}},true);
@@ -2007,10 +2010,10 @@ function homeHelp(){openSheet(head('На главный экран','Иконк�
 try{tg&&tg.onEvent&&tg.onEvent('homeScreenAdded',()=>toast('Готово! Тренер 24 на главном экране 📲'))}catch(e){}
 function premium(why){let pick='y';const T=TIER||{},paid=T.paid||(!TIER&&PREM),trial=T.trial;
  const ttl=why==='lock'?'Это в Premium':why==='trial'?'Пробный период закончился':'Premium',sub=why==='lock'?'Дневники открываются с подпиской':why==='trial'?'Спасибо, что попробовал все функции':'Моя подписка';
- const st=paid?['Активна','Все функции открыты']:trial?[`Пробный · ${plr(daysLeft(T.trialLeft),'день','дня','дней')}`,'Сейчас открыты все функции Premium']:['Бесплатно','Смотреть программу, рацион и технику · 2 вопроса тренеру и 1 подсчёт еды в день'];
+ const st=paid?['Активна','Все функции открыты']:trial?[`Пробный · ${plr(daysLeft(T.trialLeft),'день','дня','дней')}`,'Сейчас открыты все функции Premium']:['Бесплатно','Открыты программа тренировок с техникой и рацион'];
  const draw=()=>{openSheet(head(ttl,sub)+`<div class="freebox">${icon('i-star')}<h2>${st[0]}</h2><p>${st[1]}</p></div>
  ${paid?'':`<div class="grp">${trial?'Останется после оплаты':'Откроется сразу после оплаты'} · любой срок</div>`}
- <ul class="feat"><li>Дневник тренировок: подходы, веса, рекорды</li><li>Дневник питания, вода и отметки «съел»</li><li>Калории по фото еды и этикеток</li><li>ИИ-тренер без ограничений</li><li>Подсчёт еды текстом без лимита</li><li>Рацион и программа от ИИ</li><li>Тренажёр по фото</li><li>Программа под твои замеры</li></ul>
+ <ul class="feat"><li>Дневник тренировок: подходы, веса, рекорды</li><li>Дневник питания, вода и отметки «съел»</li><li>Калории по фото еды и этикеток</li><li>ИИ-тренер без ограничений</li><li>Подсчёт еды текстом без лимита</li><li>Рацион и программа от ИИ</li><li>Тренажёр по фото</li><li>Программа под твои замеры</li><li>Прогресс: вес, замеры, графики и прогноз</li></ul>
  <button class="plan" data-p="m" aria-pressed="${pick==='m'}"><span class="sp">Месяц</span><span class="price">490 ₽</span></button>
  <button class="plan" data-p="q" aria-pressed="${pick==='q'}"><span class="sp">3 месяца <span class="sale">−19%</span><br><small style="color:var(--mute);font-weight:700">397 ₽ в месяц</small></span><span class="price">1 190 ₽</span></button>
  <button class="plan" data-p="y" aria-pressed="${pick==='y'}"><span class="sp">Год <span class="sale">−41%</span><br><small style="color:var(--mute);font-weight:700">291 ₽ в месяц</small></span><span class="price">3 490 ₽</span></button>
@@ -2100,6 +2103,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.id==='updW')edit('w');
  if(t.id==='redo')onboard(0);
  if(t.id==='premBtn')premium();
+ if(t.id==='lockPrem')premium('lock');
  if(t.id==='invite')inviteSheet();
  if(t.id==='invShare'||t.id==='invCopy'){const link=$('#sheet').dataset.link||'';if(!link)return;
   if(t.id==='invCopy'){try{navigator.clipboard.writeText(link).then(()=>toast('Ссылка скопирована'),()=>toast(link))}catch(e){toast(link)}haptic('light');return}
