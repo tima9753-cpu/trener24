@@ -238,6 +238,7 @@ function machineReply(o) {
     if (L(x.steps).length) s.push('Как делать:\n' + L(x.steps).map((t, i) => `${i + 1}. ${t}`).join('\n'));
     if (L(x.mistakes).length) s.push('Частые ошибки:\n' + L(x.mistakes).map(t => '• ' + t).join('\n'));
     if (x.sets) s.push('Подходы: ' + x.sets);
+    if (x.match) s.push(`📲 В приложении это упражнение «${x.match}» — там фото, схема техники, и его можно добавить в свою программу.`);
     parts.push(s.join('\n\n'));
   }
   if (o.safety) parts.push('\n⚠️ ' + o.safety);

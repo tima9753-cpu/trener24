@@ -1,6 +1,31 @@
 // Тренер 24 — ИИ: распознавание еды по фото/тексту и чат с тренером.
 // Переменные окружения: CLOUDRU_KEY, BOT_TOKEN; OpenAI (OPENAI_API_KEY) — только при FOREIGN_AI=1
 const crypto = require('crypto');
+const fs = require('fs'), path = require('path');
+
+// Справочники приложения — те же, что видит человек в мини-приложении: 93 упражнения (EXL) и 360 продуктов и блюд рациона (PRODUCTS).
+// Бот шлёт фото без них, поэтому подставляем на сервере: ИИ выбирает упражнение из списка приложения, а калории еды берутся из проверенной базы.
+let APPREF = null;
+function appRef() {
+  if (APPREF) return APPREF;
+  APPREF = { ex: [], tech: new Map(), products: [], prod: new Map() };
+  try {
+    const s = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const ei = s.indexOf('const EXL=['), ee = s.indexOf('\n];', ei);
+    if (ei >= 0) for (const m of s.slice(ei, ee).matchAll(/^\['([^']+)','[^']*','[^']*','[^']*','[^']*','[^']*','([^']*)'\]/gm)) { APPREF.ex.push(m[1]); APPREF.tech.set(m[1], m[2]); }
+    const pi = s.indexOf('const PRODUCTS='), pe = s.indexOf(']];', pi);
+    if (pi >= 0) for (const p of JSON.parse(s.slice(pi + 15, pe + 2))) { APPREF.products.push(p[0]); APPREF.prod.set(p[0], p); }
+  } catch (e) { console.error('appRef', e.message); }
+  return APPREF;
+}
+// калории и БЖУ найденных в базе продуктов — из базы, граммы — от ИИ (как fromDB в приложении)
+function fromAppDB(r) {
+  const P = appRef().prod, its = (r && r.items) || [];
+  let hit = 0;
+  its.forEach(x => { const p = x.db && P.get(x.db); if (p) { x.k100 = p[1]; x.p100 = p[2]; x.f100 = p[3]; x.c100 = p[4]; x.src = 'db'; hit++; } });
+  if (hit) { const t = k => Math.round(its.reduce((a, x) => a + x[k + '100'] * x.g / 100, 0)); r.k = t('k'); r.p = t('p'); r.f = t('f'); r.c = t('c'); }
+  return r;
+}
 
 function checkInitData(initData, token) {
   if (!initData || !token) return null;
@@ -156,6 +181,21 @@ const MACH_RULES = 'Ты — опытный тренер тренажёрног�
   'Если на фото нет тренажёра или снаряда, ответь {"error":"На фото не видно тренажёра — сфотографируй его целиком"}. ' +
   'Сначала внимательно рассмотри конструкцию: где сиденье, валики, рукояти, трос и блоки, стек плит или диски, куда направлено движение. Не путай похожие тренажёры ' +
   '(разгибание и сгибание ног, жим ногами и гакк-машина, верхний и нижний блок, бабочка и обратная бабочка). ' +
+  'Приметы тренажёров: ' +
+  'ЖИМ НОГАМИ — человек сидит или полулежит, спинка наклонена, ноги толкают большую платформу вверх-вперёд по направляющим под углом 45° или горизонтально; плечи свободны. ' +
+  'ГАКК-МАШИНА — человек стоит спиной к наклонной спинке, на плечах мягкие упоры, вся каретка с человеком едет по наклонным рельсам; платформа под ногами неподвижна. ' +
+  'РАЗГИБАНИЕ НОГ — сидя, валик лежит на голенях спереди у щиколоток, ноги поднимаются вперёд-вверх. СГИБАНИЕ НОГ — лёжа на животе или сидя, валик сзади над пятками, пятки тянутся к ягодицам. ' +
+  'ВЕРХНИЙ БЛОК — сидя, бёдра под валиками, длинная рукоять сверху, тянут вниз к груди. НИЖНИЙ БЛОК — сидя, упор ногами в платформу, трос идёт горизонтально у пола, тянут к животу. ' +
+  'БАБОЧКА (пек-дек) — сидя, рукояти или подлокотники по бокам сводят перед грудью; ОБРАТНАЯ БАБОЧКА — сидя лицом к спинке, руки разводят назад. ' +
+  'КРОССОВЕР — две высокие стойки с блоками по бокам, тросы с рукоятями, человек стоит между ними. ' +
+  'СМИТ — гриф закреплён в вертикальных направляющих рамы, на грифе крючки. СИЛОВАЯ РАМА/СТОЙКА — гриф лежит на крюках, свободный. ' +
+  'ГИПЕРЭКСТЕНЗИЯ — наклонная или горизонтальная скамья с упором для бёдер и валиком для пяток, корпус свисает вперёд. ' +
+  'СКАМЬЯ ДЛЯ ПРЕССА/РИМСКИЙ СТУЛ — наклонная скамья с валиками для ног. БРУСЬЯ/ТУРНИК — параллельные перекладины / высокая перекладина. ' +
+  'ТРЕНАЖЁР ДЛЯ ИКР — упоры на плечах или колени под валиком, носки на краю платформы. ПРЕСС-МАШИНА — сидя, грудь или руки упираются в валики, корпус скручивается вперёд. ' +
+  'ЖИМ ОТ ГРУДИ/ПЛЕЧ В ТРЕНАЖЁРЕ — сидя, рукояти на уровне груди/плеч выжимают вперёд/вверх. ТЯГА РЫЧАЖНАЯ — сидя грудью на упоре, рукояти тянут на себя. ' +
+  'ГРАВИТРОН — человек стоит коленями на подушке, которая помогает подтягиваться и отжиматься на брусьях. ' +
+  'ПРИВОДЯЩИЕ/ОТВОДЯЩИЕ (бёдра) — сидя, подушки с внутренней или внешней стороны колен, ноги сводят или разводят. ' +
+  'Если видно, что это кардиотренажёр (беговая дорожка, велотренажёр, эллипс, гребной) — так и назови и дай 1 вариант кардио-тренировки. ' +
   'В поле match выбери из списка приложения упражнение, которое выполняется именно на этом тренажёре, и скопируй название символ в символ; если в списке такого нет — пустая строка. ' +
   'Ответь строго JSON: {"machine":"название тренажёра по-русски","ex":[{"n":"название упражнения","match":"точное название из списка приложения или пустая строка","mu":"мышцы через запятую",' +
   '"setup":["2–4 пункта настройки"],"steps":["3–5 коротких шагов"],"mistakes":["2–3 частые ошибки"],"sets":"подходы × повторы и как подобрать вес",' +
@@ -319,20 +359,21 @@ module.exports = async (req, res) => {
     if (b.type === 'photo') {
       if (typeof b.image !== 'string' || !b.image.startsWith('data:image/') || b.image.length > 3e6)
         return res.status(400).json({ error: 'Нет фото' });
-      const db = Array.isArray(b.db) ? b.db.slice(0, 600).map(x => String(x).slice(0, 60)) : null;
+      const db = Array.isArray(b.db) ? b.db.slice(0, 600).map(x => String(x).slice(0, 60)) : (appRef().products.length ? appRef().products : null); // бот — база приложения
       const vm = viaSrv && VISION_MODELS.has(b.vmodel) ? b.vmodel : (process.env.PHOTO_MODEL || 'gpt-4.1'); // 03.12.2026: gpt-4.1 точнее gpt-4o на фото еды (сырники, порции) и дешевле
       const out = await openai([
         // OpenAI: справочник в системном сообщении (кэшируется). Kimi на Cloud.ru: без справочника — сверка на нашей стороне (matchFood), фото вдвое дешевле
         { role: 'system', content: FOOD_PROMPT + (db && !RU ? DB_RULE + db.join('; ') + '.' : '') },
         { role: 'user', content: [{ type: 'text', text: 'Что на фото и сколько это калорий?' + (b.hint ? ' Уточнение от человека: ' + String(b.hint).slice(0, 200) : '') }, { type: 'image_url', image_url: { url: b.image, detail: 'high' } }] }
       ], true, 1000, 0.1, vm);
-      return res.json(cleanFood(JSON.parse(out), db));
+      return res.json(fromAppDB(cleanFood(JSON.parse(out), db)));
     }
     if (b.type === 'text') {
       const t = String(b.text || '').slice(0, 300);
       if (!t) return res.status(400).json({ error: 'Пустое описание' });
       const out = await openai([{ role: 'system', content: FOOD_PROMPT }, { role: 'user', content: 'Я съел: ' + t }], true, 600, 0.2);
-      return res.json(cleanFood(JSON.parse(out)));
+      const ref = appRef().products;
+      return res.json(fromAppDB(cleanFood(JSON.parse(out), ref.length ? ref : null))); // калории — из базы приложения, если продукт в ней есть
     }
     if (b.type === 'barcode') { // штрихкод: цифры или фото упаковки → КБЖУ на 100 г
       let code = String(b.code || '').replace(/\D/g, '');
@@ -354,13 +395,14 @@ module.exports = async (req, res) => {
     if (b.type === 'machine') {
       if (typeof b.image !== 'string' || !b.image.startsWith('data:image/') || b.image.length > 3e6)
         return res.status(400).json({ error: 'Нет фото' });
-      const allowed = (Array.isArray(b.allowed) ? b.allowed : []).slice(0, 150).map(x => String(x).slice(0, 60));
+      let allowed = (Array.isArray(b.allowed) ? b.allowed : []).slice(0, 150).map(x => String(x).slice(0, 60));
+      if (!allowed.length) allowed = appRef().ex.slice(); // бот — все упражнения приложения
       const out = await openai([
         { role: 'system', content: MACH_RULES + ' Список упражнений приложения: ' + allowed.join('; ') + '.' },
         { role: 'user', content: [{ type: 'text', text: 'Данные человека: ' + who(b.profile || {}) + 'Что это за тренажёр и как на нём заниматься?' }, { type: 'image_url', image_url: { url: b.image, detail: 'high' } }] }
       ], true, 1500, 0.2, VISION);
       const r = JSON.parse(out);
-      if (Array.isArray(r.ex)) r.ex.forEach(x => { x.match = allowed.includes(x.match) ? x.match : matchEx(x.match, allowed) || matchEx(x.n, allowed); });
+      if (Array.isArray(r.ex)) r.ex.forEach(x => { x.match = allowed.includes(x.match) ? x.match : matchEx(x.match, allowed) || matchEx(x.n, allowed); if (x.match && appRef().tech.get(x.match)) x.tech = appRef().tech.get(x.match); });
       return res.json(r);
     }
     if (b.type === 'program') {
