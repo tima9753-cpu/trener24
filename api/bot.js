@@ -228,6 +228,22 @@ function packReply(o) {
     [50, 100, 200].map(g => `${g} г → ${R0(o.k100 * g / 100)} ккал`).join('\n') +
     `\n\n${o.src === 'label' ? 'Значения прочитал с этикетки.' : 'Данные из базы Open Food Facts — сверь с упаковкой.'} Напиши, сколько граммов съел, например «${(o.n || 'продукт').split(' · ')[0].toLowerCase()} 120 г» — посчитаю.`;
 }
+// ответ по фото тренажёра: что это, 1–2 упражнения, настройка, техника, ошибки, подходы (Telegram — до 4096 символов)
+function machineReply(o) {
+  const L = a => (Array.isArray(a) ? a : []).map(x => String(x).trim()).filter(Boolean);
+  const parts = [`🏋️ ${o.machine}`];
+  for (const x of o.ex.slice(0, 2)) {
+    const s = [`\n💪 ${x.n || 'Упражнение'}${x.mu ? ` — ${x.mu}` : ''}`];
+    if (L(x.setup).length) s.push('Настройка:\n' + L(x.setup).map(t => '• ' + t).join('\n'));
+    if (L(x.steps).length) s.push('Как делать:\n' + L(x.steps).map((t, i) => `${i + 1}. ${t}`).join('\n'));
+    if (L(x.mistakes).length) s.push('Частые ошибки:\n' + L(x.mistakes).map(t => '• ' + t).join('\n'));
+    if (x.sets) s.push('Подходы: ' + x.sets);
+    parts.push(s.join('\n\n'));
+  }
+  if (o.safety) parts.push('\n⚠️ ' + o.safety);
+  parts.push('\nПрограмму под твою цель и дневник подходов — в приложении 👇');
+  return parts.join('\n').slice(0, 4000);
+}
 const isQuestion = t => /\?|^(как|что|почему|зачем|сколько|можно|какой|какая|какие|когда|где|посоветуй|подскажи|помоги|составь|расскажи|объясни|нужно ли|стоит ли|привет|здравствуй|спасибо)/i.test(t.trim());
 async function onFood(m, host, rows) {
   const chat = m.chat.id, uid = m.from && m.from.id || chat, txt = (m.text || m.caption || '').trim();
@@ -245,7 +261,14 @@ async function onFood(m, host, rows) {
     const b = await foodAPI({ type: 'barcode', image: img }, host);
     if (b && b.found) { limUse(uid, 'photo'); return tg('sendMessage', { chat_id: chat, text: packReply(b), ...kb }); }
     if (b && b.error === 'ИИ недоступен') return tg('sendMessage', { chat_id: chat, text: 'ИИ сейчас не отвечает 😔 Попробуй через минуту или опиши блюдо словами.' });
-    return tg('sendMessage', { chat_id: chat, text: b && b.code ? `Штрихкод ${b.code} не нашёл в базе. Сфотографируй таблицу «Пищевая ценность» на упаковке — прочитаю с неё.` : 'Не разобрал, что на фото. Сфотографируй тарелку сверху при хорошем свете или опиши словами: «плов 300 г, салат 150 г».' });
+    // не еда и не этикетка — может, тренажёр: подскажем упражнения и технику (как «Тренажёр по фото» в приложении)
+    if (!pack && !(b && b.code)) {
+      if (limHit(uid, 'machine', 10)) return tg('sendMessage', { chat_id: chat, text: limMsg(uid, 'machine', 'На сегодня лимит фото тренажёров исчерпан — продолжим завтра.'), ...kb });
+      await tg('sendChatAction', { chat_id: chat, action: 'typing' });
+      const mc = await foodAPI({ type: 'machine', image: img, allowed: [], profile: {} }, host);
+      if (mc && !mc.error && mc.machine && Array.isArray(mc.ex) && mc.ex.length) { limUse(uid, 'machine'); return tg('sendMessage', { chat_id: chat, text: machineReply(mc), ...kb }); }
+    }
+    return tg('sendMessage', { chat_id: chat, text: b && b.code ? `Штрихкод ${b.code} не нашёл в базе. Сфотографируй таблицу «Пищевая ценность» на упаковке — прочитаю с неё.` : 'Не разобрал, что на фото. Еду сфотографируй сверху при хорошем свете (или опиши словами: «плов 300 г, салат 150 г»), тренажёр — целиком, сбоку.' });
   }
   if (!txt) return;
   if (/^\d{8,14}$/.test(txt.replace(/\s/g, ''))) {

@@ -33,14 +33,16 @@ let kimiSlowUntil = 0;
 const AI_LOG = global.T24_AI_LOG || (global.T24_AI_LOG = []); // последние 200 запросов: модель, время, успех — для админки
 async function cloudru(messages, json, maxTokens, temp) {
   const img = hasImage(messages);
-  const chain = img ? (Date.now() < kimiSlowUntil ? [[RU_VISION_FAST, 25000], [RU_VISION, 25000]] : [[RU_VISION, 20000], [RU_VISION_FAST, 25000]])
+  // тренажёр (длинный ответ, 1500 токенов): Kimi пишет его 20+ с и не успевает (тест 08.12.2026: 7 из 7 — Qwen за ~10 с) — сразу Qwen
+  const longImg = img && (maxTokens || 0) >= 1500;
+  const chain = img ? (longImg || Date.now() < kimiSlowUntil ? [[RU_VISION_FAST, 25000], [RU_VISION, 25000]] : [[RU_VISION, 20000], [RU_VISION_FAST, 25000]])
     : [[RU_TEXT, 15000 + (maxTokens || 600) * 10], [RU_TEXT_SPARE, 20000 + (maxTokens || 600) * 10]];
   let err;
   for (const [model, ms] of chain) {
     const t0 = Date.now();
     try {
       const out = await cloudruOne(model, ms, messages, json, maxTokens, temp);
-      if (model === RU_VISION && Date.now() - t0 > 15000) kimiSlowUntil = Date.now() + 15 * 60e3;
+      if (model === RU_VISION && !longImg && Date.now() - t0 > 15000) kimiSlowUntil = Date.now() + 15 * 60e3;
       AI_LOG.push({ at: t0, model, ms: Date.now() - t0, ok: 1, img }); if (AI_LOG.length > 200) AI_LOG.shift();
       return out;
     } catch (e) {
@@ -48,7 +50,7 @@ async function cloudru(messages, json, maxTokens, temp) {
       AI_LOG.push({ at: t0, model, ms: Date.now() - t0, ok: 0, img, err: String(e && e.message || e).slice(0, 120) }); if (AI_LOG.length > 200) AI_LOG.shift();
       console.error('Cloud.ru', model, 'не ответила:', String(e && e.message || e).slice(0, 160));
       if (e && e.badImage) throw e; // плохая картинка от пользователя: Kimi не «медленная», Qwen не поможет
-      if (model === RU_VISION) kimiSlowUntil = Date.now() + 15 * 60e3;
+      if (model === RU_VISION && !longImg) kimiSlowUntil = Date.now() + 15 * 60e3;
     }
   }
   throw err;
